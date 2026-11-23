@@ -7,73 +7,82 @@ import cat.kirito.retronin.input.PadLayout
 import cat.kirito.retronin.systems.GameSystem
 
 /**
- * Calcula on va la imatge del joc i on van els controls per defecte,
- * a partir de la mida real de la pantalla (en px) i la densitat.
+ * Geometria de la consola dibuixada: on va la imatge del joc i on van els
+ * controls per defecte, calculat a partir de la mida real de la pantalla (px).
  */
 data class SkinGeometry(
     val width: Float,
     val height: Float,
     val screen: Rect,          // on es dibuixa el joc (px)
     val portrait: Boolean,
-    val buttonScale: Float,    // escala per defecte dels botons
+    val density: Float,
 ) {
+    /** Marge del marc negre al voltant de les pantalles. */
+    val pad: Float get() = if (portrait) width * 0.028f else height * 0.035f
+
     /** Rectangle del joc normalitzat (0..1), per al viewport de LibretroDroid. */
     val normalizedScreen: android.graphics.RectF
         get() = android.graphics.RectF(
             screen.left / width, screen.top / height, screen.right / width, screen.bottom / height,
         )
 
-    fun defaultLayout(density: Float): PadLayout =
-        if (portrait) portraitLayout(density) else landscapeLayout(density)
+    fun defaultLayout(): PadLayout = if (portrait) portraitLayout() else landscapeLayout()
 
-    private fun item(c: PadControl, xPx: Float, yPx: Float, scale: Float = buttonScale) =
-        PadItem(c, (xPx / width).coerceIn(0f, 1f), (yPx / height).coerceIn(0f, 1f), scale)
+    /** Crea un element amb la mida desitjada en px (amplada). */
+    private fun item(c: PadControl, x: Float, y: Float, widthPx: Float) =
+        PadItem(c, (x / width), (y / height), widthPx / (c.baseSizeDp * density))
 
-    private fun portraitLayout(density: Float): PadLayout {
-        val regionTop = screen.bottom
+    private fun portraitLayout(): PadLayout {
+        val w = width
+        val regionTop = screen.bottom + pad
         val regionH = height - regionTop
-        val cy = regionTop + regionH * 0.46f
-        val face = PadControl.A.baseSizeDp * density * buttonScale
-        val d = face * 0.95f                                    // separació del rombe ABXY
-        val abxyX = width * 0.76f
-        val bottomY = height - regionH * 0.11f
+        val cy = regionTop + regionH * 0.43f
+        val d = w * 0.135f                 // distància del rombe ABXY
+        val btn = w * 0.158f               // diàmetre (amb marge per a l'ombra)
+        val acx = w * 0.745f
+        val gy = height - regionH * 0.1f   // fila de SELECT / START
+        val gw = w * 0.36f
+        val tabW = w * 0.085f
+        val tabY = screen.top + screen.height * 0.62f + tabW * 3.1f / 2
         return PadLayout(
             listOf(
-                item(PadControl.DPAD, width * 0.25f, cy, buttonScale * 1.05f),
-                item(PadControl.A, abxyX + d, cy),
-                item(PadControl.B, abxyX, cy + d),
-                item(PadControl.X, abxyX, cy - d),
-                item(PadControl.Y, abxyX - d, cy),
-                item(PadControl.L, width * 0.035f, screen.bottom - screen.height * 0.12f),
-                item(PadControl.R, width * 0.965f, screen.bottom - screen.height * 0.12f),
-                item(PadControl.SELECT, width * 0.37f, bottomY, buttonScale * 0.9f),
-                item(PadControl.START, width * 0.63f, bottomY, buttonScale * 0.9f),
-                item(PadControl.MENU, width * 0.5f, bottomY),
-                item(PadControl.FAST, width * 0.5f, regionTop + regionH * 0.2f),
+                item(PadControl.DPAD, w * 0.245f, cy, w * 0.40f),
+                item(PadControl.X, acx, cy - d, btn),
+                item(PadControl.Y, acx - d, cy, btn),
+                item(PadControl.A, acx + d, cy, btn),
+                item(PadControl.B, acx, cy + d, btn),
+                item(PadControl.L, -w * 0.03f + tabW / 2, tabY, tabW),
+                item(PadControl.R, w + w * 0.03f - tabW / 2, tabY, tabW),
+                item(PadControl.SELECT, w / 2 - gw * 0.33f, gy, w * 0.082f),
+                item(PadControl.MENU, w / 2, gy, w * 0.094f),
+                item(PadControl.START, w / 2 + gw * 0.33f, gy, w * 0.082f),
+                item(PadControl.FAST, w * 0.9f, screen.top / 2, w * 0.085f),
             )
         )
     }
 
-    private fun landscapeLayout(density: Float): PadLayout {
-        val sideW = screen.left
-        val lx = sideW / 2
-        val rx = width - sideW / 2
-        val cy = height * 0.58f
-        val face = PadControl.A.baseSizeDp * density * buttonScale
-        val d = face * 0.95f
+    private fun landscapeLayout(): PadLayout {
+        val h = height
+        val side = screen.left - pad
+        val lx = side / 2
+        val rx = width - side / 2
+        val cy = h * 0.56f
+        val d = minOf(side * 0.24f, h * 0.15f)
+        val btn = d * 1.17f
+        val tabW = minOf(side * 0.14f, h * 0.085f)
         return PadLayout(
             listOf(
-                item(PadControl.DPAD, lx, cy, buttonScale * 1.05f),
-                item(PadControl.A, rx + d, cy),
-                item(PadControl.B, rx, cy + d),
-                item(PadControl.X, rx, cy - d),
-                item(PadControl.Y, rx - d, cy),
-                item(PadControl.L, lx, height * 0.1f),
-                item(PadControl.R, rx, height * 0.1f),
-                item(PadControl.SELECT, lx - face * 0.6f, height * 0.92f, buttonScale * 0.9f),
-                item(PadControl.START, rx + face * 0.6f, height * 0.92f, buttonScale * 0.9f),
-                item(PadControl.MENU, lx + face * 0.9f, height * 0.92f),
-                item(PadControl.FAST, rx - face * 0.9f, height * 0.92f),
+                item(PadControl.DPAD, lx, cy, minOf(side * 0.72f, h * 0.46f)),
+                item(PadControl.X, rx, cy - d, btn),
+                item(PadControl.Y, rx - d, cy, btn),
+                item(PadControl.A, rx + d, cy, btn),
+                item(PadControl.B, rx, cy + d, btn),
+                item(PadControl.L, -tabW * 0.35f + tabW / 2, h * 0.2f, tabW),
+                item(PadControl.R, width + tabW * 0.35f - tabW / 2, h * 0.2f, tabW),
+                item(PadControl.SELECT, lx - side * 0.12f, h * 0.91f, btn * 0.55f),
+                item(PadControl.MENU, lx + side * 0.12f, h * 0.91f, btn * 0.62f),
+                item(PadControl.FAST, rx - side * 0.12f, h * 0.91f, btn * 0.6f),
+                item(PadControl.START, rx + side * 0.12f, h * 0.91f, btn * 0.55f),
             )
         )
     }
@@ -88,26 +97,21 @@ data class SkinGeometry(
             val aspect = if (sideBySide) system.screenAspect * 4f else system.screenAspect
 
             val screen = if (portrait) {
-                val margin = width * 0.03f
-                var w = width - margin * 2
+                var w = width * (if (sideBySide) 0.94f else 0.82f)
                 var h = w / aspect
-                val maxH = height * 0.62f
+                val maxH = height * 0.56f
                 if (h > maxH) { h = maxH; w = h * aspect }
-                val top = height * 0.035f
+                val top = height * 0.075f
                 Rect((width - w) / 2, top, (width + w) / 2, top + h)
             } else {
-                var h = height * 0.94f
+                var h = height * 0.93f
                 var w = h * aspect
                 val maxW = width * 0.56f
                 if (w > maxW) { w = maxW; h = w / aspect }
                 val top = (height - h) / 2
                 Rect((width - w) / 2, top, (width + w) / 2, top + h)
             }
-
-            val dpWidth = (if (portrait) width else screen.left) / density
-            val scale = if (portrait) (dpWidth / 400f).coerceIn(0.85f, 1.35f)
-            else (dpWidth / 260f).coerceIn(0.75f, 1.3f)
-            return SkinGeometry(width, height, screen, portrait, scale)
+            return SkinGeometry(width, height, screen, portrait, density)
         }
     }
 }

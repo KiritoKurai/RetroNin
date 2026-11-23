@@ -2,25 +2,18 @@ package cat.kirito.retronin.skins
 
 import androidx.compose.ui.graphics.Color
 
-/** Textura dibuixada damunt la carcassa. */
-enum class Pattern { NONE, CARBON, DOTS, PETALS, CIRCUIT, WOOD, WAVES, SYNTH_GRID, STARS, BRUSHED, PIXELS }
-
-/** Com es pinten els botons. */
-enum class ButtonKind {
-    CONVEX,   // plàstic amb volum i ombra (estil consola real)
-    FLAT,     // color sòlid, net
-    OUTLINE,  // només el contorn
-    GLASS,    // translúcid amb reflex
-    NEON,     // contorn lluminós
-}
-
-enum class DPadKind { CROSS_3D, CROSS_FLAT, CROSS_OUTLINE, CROSS_NEON }
+/** Textura subtil damunt la carcassa. */
+enum class Pattern { NONE, CARBON, PETALS, WAVES, STARS, BRUSHED, DOTS }
 
 enum class SkinCategory(val label: String) {
-    CLASSIC("Clàssiques"), MATTE("Mat"), CLEAR("Translúcides"), MINIMAL("Minimal"),
-    JAPAN("Japó"), NEON("Neó"), RETRO("Retro"), NATURE("Natura"),
+    CLASSIC("Clàssiques"), CLEAR("Translúcides"), PASTEL("Pastel"), JAPAN("Japó"), RETRO("Retro"),
 }
 
+/**
+ * Una skin és el "material" de la consola. Totes comparteixen el mateix disseny
+ * (carcassa, marc negre de les pantalles, pestanyes L/R, creu i botons amb volum)
+ * i canvien colors, transparència i textura.
+ */
 data class ConsoleSkin(
     val id: String,
     val name: String,
@@ -29,38 +22,28 @@ data class ConsoleSkin(
     // Carcassa
     val bodyTop: Color,
     val bodyBottom: Color,
-    val bodyAlpha: Float = 1f,         // <1 deixa veure el "circuit" de les translúcides
+    val circuit: Color? = null,          // translúcides: circuit visible a través del plàstic
+    val glass: Boolean = false,          // reflex de plàstic transparent
     val pattern: Pattern = Pattern.NONE,
     val patternColor: Color = Color.Transparent,
-    val sheen: Float = 0f,             // reflex diagonal (0..1)
-    val edgeHighlight: Color = Color(0x22FFFFFF),
+    val rim: Color,                      // llum del cantell
 
     // Marc de les pantalles
-    val bezel: Color,
-    val bezelEdge: Color = Color(0x33000000),
-    val bezelRadiusDp: Float = 18f,
-    val bezelPaddingDp: Float = 6f,
-    val led: Color? = null,
+    val housing: Color = Color(0xFF09090B),
 
     // Botons
-    val buttonKind: ButtonKind,
-    val buttonFace: Color,
-    val buttonLabel: Color,
-    val abxy: List<Color>? = null,     // colors propis per A, B, X, Y (null = buttonFace)
-    val abxyLabelTint: Boolean = false,
-    val pressedTint: Color = Color(0x33000000),
-    val glow: Color? = null,
-
-    // Creu
-    val dpadKind: DPadKind,
-    val dpadColor: Color,
-    val dpadMark: Color,
-
-    // Detalls
-    val logo: String? = "RETRONIN",
-    val logoColor: Color = Color(0x55FFFFFF),
-    val speakerGrill: Boolean = false,
-    val seal: Color? = null,           // segell vermell estil hanko
+    val faceLight: Color,
+    val faceDark: Color,
+    val faceBorder: Color,
+    val label: Color,
+    val mark: Color,                     // ranures gravades de la creu
+    val markHighlight: Color,
+    val shadow: Color,
+    val groove: Color,                   // canal de SELECT/START
+    val text: Color,                     // textos impresos a la carcassa
+    val abxy: List<Pair<Color, Color>>? = null, // colors propis (clar, fosc) per A, B, X, Y
+    val abxyLabel: Color? = null,
+    val glow: Color? = null,             // halo en prémer
 ) {
-    fun faceColor(index: Int): Color = abxy?.getOrNull(index) ?: buttonFace
+    fun faceFor(index: Int): Pair<Color, Color> = abxy?.getOrNull(index) ?: (faceLight to faceDark)
 }

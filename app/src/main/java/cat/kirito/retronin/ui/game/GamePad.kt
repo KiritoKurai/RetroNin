@@ -27,7 +27,6 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import cat.kirito.retronin.input.PadControl
@@ -35,12 +34,14 @@ import cat.kirito.retronin.input.PadItem
 import cat.kirito.retronin.input.PadLayout
 import cat.kirito.retronin.skins.ConsoleSkin
 import cat.kirito.retronin.skins.SkinGeometry
-import cat.kirito.retronin.skins.drawConsoleBody
-import cat.kirito.retronin.skins.drawDPad
-import cat.kirito.retronin.skins.drawIconButton
-import cat.kirito.retronin.skins.drawPillButton
-import cat.kirito.retronin.skins.drawRoundButton
-import cat.kirito.retronin.skins.drawShoulderButton
+import cat.kirito.retronin.skins.SkinPainter
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
 import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -54,10 +55,10 @@ interface PadListener {
 
 /** Carcassa de la consola: tot menys el forat on es veu el joc. No captura tocs. */
 @Composable
-fun ConsoleBody(skin: ConsoleSkin, geometry: SkinGeometry, modifier: Modifier = Modifier) {
-    val measurer = rememberTextMeasurer()
+fun ConsoleBody(skin: ConsoleSkin, geometry: SkinGeometry, layout: PadLayout?, modifier: Modifier = Modifier) {
+    val painter = SkinPainter.get(LocalContext.current)
     Canvas(modifier.fillMaxSize()) {
-        drawConsoleBody(skin, geometry.screen, measurer, geometry.portrait)
+        drawIntoCanvas { painter.drawBody(it.nativeCanvas, skin, geometry, layout) }
     }
 }
 
@@ -85,12 +86,14 @@ fun GamePadOverlay(
 
         layout.items.filter { it.visible || editMode }.forEach { item ->
             val sizeDp = (item.control.baseSizeDp * item.scale).dp
+            val heightDp = sizeDp * item.control.aspect
             val sizePx = with(density) { sizeDp.toPx() }
+            val heightPx = sizePx * item.control.aspect
             val currentItem by rememberUpdatedState(item)
 
             var mod = Modifier
-                .offset { IntOffset((item.x * wPx - sizePx / 2).roundToInt(), (item.y * hPx - sizePx / 2).roundToInt()) }
-                .size(sizeDp)
+                .offset { IntOffset((item.x * wPx - sizePx / 2).roundToInt(), (item.y * hPx - heightPx / 2).roundToInt()) }
+                .width(sizeDp).height(heightDp)
                 .alpha(if (item.visible) opacity else 0.35f)
 
             if (editMode) {
@@ -135,7 +138,8 @@ private fun PadButton(
 ) {
     var pressed by remember { mutableStateOf(false) }
     val view = LocalView.current
-    val measurer = rememberTextMeasurer()
+    val painter = SkinPainter.get(LocalContext.current)
+    val accent = MaterialTheme.colorScheme.primary.toArgb()
 
     val input = if (listener == null) Modifier else Modifier.pointerInput(control) {
         pressGestures(
@@ -156,18 +160,20 @@ private fun PadButton(
     }
 
     Canvas(Modifier.fillMaxSize().then(input)) {
-        when (control) {
-            PadControl.A, PadControl.B, PadControl.X, PadControl.Y -> {
-                val idx = when (control) { PadControl.A -> 0; PadControl.B -> 1; PadControl.X -> 2; else -> 3 }
-                val face = skin.faceColor(idx)
-                val labelColor = if (skin.abxyLabelTint) face else skin.buttonLabel
-                drawRoundButton(skin, face, control.label, labelColor, pressed, measurer)
+        drawIntoCanvas { c ->
+            val cv = c.nativeCanvas
+            when (control) {
+                PadControl.A -> painter.drawFaceButton(cv, skin, size.width, density, 0, "A", pressed)
+                PadControl.B -> painter.drawFaceButton(cv, skin, size.width, density, 1, "B", pressed)
+                PadControl.X -> painter.drawFaceButton(cv, skin, size.width, density, 2, "X", pressed)
+                PadControl.Y -> painter.drawFaceButton(cv, skin, size.width, density, 3, "Y", pressed)
+                PadControl.L -> painter.drawTab(cv, skin, size.width, size.height, density, "L", left = true, pressed = pressed)
+                PadControl.R -> painter.drawTab(cv, skin, size.width, size.height, density, "R", left = false, pressed = pressed)
+                PadControl.START, PadControl.SELECT, PadControl.MENU ->
+                    painter.drawSmallButton(cv, skin, size.width, density, control, pressed)
+                PadControl.FAST -> painter.drawFastButton(cv, size.width, density, pressed, active, accent)
+                PadControl.DPAD -> Unit
             }
-            PadControl.START, PadControl.SELECT -> drawPillButton(skin, control.label, pressed, measurer)
-            PadControl.L, PadControl.R -> drawShoulderButton(skin, control.label, pressed, measurer)
-            PadControl.MENU -> drawIconButton(skin, isMenu = true, pressed = pressed, active = false, measurer = measurer)
-            PadControl.FAST -> drawIconButton(skin, isMenu = false, pressed = pressed, active = active, measurer = measurer)
-            PadControl.DPAD -> Unit
         }
     }
 }
@@ -202,7 +208,10 @@ private fun DPad(skin: ConsoleSkin, haptics: Boolean, listener: PadListener?) {
         }
     }
 
-    Canvas(Modifier.fillMaxSize().then(input)) { drawDPad(skin, dir) }
+    val painter = SkinPainter.get(LocalContext.current)
+    Canvas(Modifier.fillMaxSize().then(input)) {
+        drawIntoCanvas { painter.drawDPad(it.nativeCanvas, skin, size.width, density, dir.x, dir.y) }
+    }
 }
 
 private fun directionFor(pos: Offset, w: Float, h: Float): Offset {

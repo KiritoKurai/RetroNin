@@ -45,10 +45,10 @@ fun SkinMockup(skin: ConsoleSkin, modifier: Modifier = Modifier, landscape: Bool
                 val wPx = with(d) { maxWidth.toPx() }
                 val hPx = with(d) { maxHeight.toPx() }
                 val geometry = remember(wPx, hPx) { SkinGeometry.compute(wPx, hPx, d.density) }
-                val layout = remember(geometry) { geometry.defaultLayout(d.density) }
+                val layout = remember(geometry) { geometry.defaultLayout() }
 
                 FakeGameScreens(geometry)
-                ConsoleBody(skin, geometry)
+                ConsoleBody(skin, geometry, layout)
                 GamePadOverlay(
                     layout = layout, skin = skin, opacity = 1f, haptics = false,
                     fastForwardOn = false, listener = null,

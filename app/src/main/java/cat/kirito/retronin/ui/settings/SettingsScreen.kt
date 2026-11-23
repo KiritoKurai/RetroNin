@@ -153,7 +153,7 @@ fun SettingsScreen() {
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Header("Quant a")
             Text(
-                "RetroNin 0.2 · Programari lliure (GPL-3.0)\n" +
+                "RetroNin 0.3 · Programari lliure (GPL-3.0)\n" +
                     "Emulació: melonDS (libretro) · Motor: LibretroDroid\n" +
                     "No inclou cap joc ni BIOS.",
                 style = MaterialTheme.typography.bodySmall,

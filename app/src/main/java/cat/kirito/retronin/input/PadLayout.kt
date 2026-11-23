@@ -5,18 +5,18 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Tots els elements possibles del comandament tàctil. */
-enum class PadControl(val label: String, val keyCode: Int?, val baseSizeDp: Float) {
+enum class PadControl(val label: String, val keyCode: Int?, val baseSizeDp: Float, val aspect: Float = 1f) {
     DPAD("Creu", null, 150f),
-    A("A", KeyEvent.KEYCODE_BUTTON_A, 62f),
-    B("B", KeyEvent.KEYCODE_BUTTON_B, 62f),
-    X("X", KeyEvent.KEYCODE_BUTTON_X, 62f),
-    Y("Y", KeyEvent.KEYCODE_BUTTON_Y, 62f),
-    L("L", KeyEvent.KEYCODE_BUTTON_L1, 64f),
-    R("R", KeyEvent.KEYCODE_BUTTON_R1, 64f),
-    START("START", KeyEvent.KEYCODE_BUTTON_START, 54f),
-    SELECT("SELECT", KeyEvent.KEYCODE_BUTTON_SELECT, 54f),
-    MENU("Menú", null, 44f),
-    FAST("»", null, 44f),
+    A("A", KeyEvent.KEYCODE_BUTTON_A, 60f),
+    B("B", KeyEvent.KEYCODE_BUTTON_B, 60f),
+    X("X", KeyEvent.KEYCODE_BUTTON_X, 60f),
+    Y("Y", KeyEvent.KEYCODE_BUTTON_Y, 60f),
+    L("L", KeyEvent.KEYCODE_BUTTON_L1, 34f, aspect = 3.1f),
+    R("R", KeyEvent.KEYCODE_BUTTON_R1, 34f, aspect = 3.1f),
+    START("START", KeyEvent.KEYCODE_BUTTON_START, 30f),
+    SELECT("SELECT", KeyEvent.KEYCODE_BUTTON_SELECT, 30f),
+    MENU("Menú", null, 34f),
+    FAST("»", null, 34f),
     ;
 
     val isFaceButton get() = this == A || this == B || this == X || this == Y
@@ -64,38 +64,5 @@ data class PadLayout(val items: List<PadItem>) {
             }.getOrDefault(fallback)
         }
 
-        /** Vertical: pantalles a dalt, controls a la meitat inferior. */
-        val defaultPortrait = PadLayout(
-            listOf(
-                PadItem(PadControl.DPAD, 0.22f, 0.80f),
-                PadItem(PadControl.A, 0.90f, 0.80f),
-                PadItem(PadControl.B, 0.78f, 0.87f),
-                PadItem(PadControl.X, 0.78f, 0.73f),
-                PadItem(PadControl.Y, 0.66f, 0.80f),
-                PadItem(PadControl.L, 0.10f, 0.655f),
-                PadItem(PadControl.R, 0.90f, 0.655f),
-                PadItem(PadControl.SELECT, 0.40f, 0.95f),
-                PadItem(PadControl.START, 0.60f, 0.95f),
-                PadItem(PadControl.MENU, 0.50f, 0.655f),
-                PadItem(PadControl.FAST, 0.50f, 0.735f),
-            )
-        )
-
-        /** Horitzontal: pantalles al centre, controls als laterals. */
-        val defaultLandscape = PadLayout(
-            listOf(
-                PadItem(PadControl.DPAD, 0.10f, 0.62f),
-                PadItem(PadControl.A, 0.955f, 0.62f),
-                PadItem(PadControl.B, 0.905f, 0.76f),
-                PadItem(PadControl.X, 0.905f, 0.48f),
-                PadItem(PadControl.Y, 0.855f, 0.62f),
-                PadItem(PadControl.L, 0.06f, 0.12f),
-                PadItem(PadControl.R, 0.94f, 0.12f),
-                PadItem(PadControl.SELECT, 0.06f, 0.92f),
-                PadItem(PadControl.START, 0.94f, 0.92f),
-                PadItem(PadControl.MENU, 0.06f, 0.30f),
-                PadItem(PadControl.FAST, 0.94f, 0.30f),
-            )
-        )
     }
 }

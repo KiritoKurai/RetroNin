@@ -195,3 +195,38 @@ private fun Unused() = Column {}
 
 /** Amplada de les caràtules segons la preferència de l'usuari. */
 fun coverWidth(size: String) = when (size) { "s" -> 118.dp; "l" -> 190.dp; else -> 150.dp }
+
+/** Logotip de l'app: icona + "RetroNin" amb degradat. */
+@Composable
+fun AppLogo(modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier
+                .size(46.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(14.dp)),
+        ) {
+            Image(androidx.compose.ui.res.painterResource(cat.kirito.retronin.R.drawable.ic_launcher_bg), null,
+                Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Image(androidx.compose.ui.res.painterResource(cat.kirito.retronin.R.drawable.ic_launcher_fg), null,
+                Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(
+                "RetroNin",
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    brush = Brush.linearGradient(listOf(Color.White, MaterialTheme.colorScheme.primary)),
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 0.5.sp,
+                ),
+            )
+            Text(
+                "EMULADOR RETRO",
+                style = MaterialTheme.typography.labelSmall,
+                letterSpacing = 3.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}

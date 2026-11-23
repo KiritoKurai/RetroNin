@@ -53,6 +53,7 @@ import cat.kirito.retronin.data.LibraryRepository
 import cat.kirito.retronin.data.SettingsRepository
 import cat.kirito.retronin.systems.GameSystem
 import cat.kirito.retronin.ui.components.CoverCard
+import cat.kirito.retronin.ui.components.AppLogo
 import cat.kirito.retronin.ui.components.coverWidth
 import cat.kirito.retronin.ui.components.SectionHeader
 import cat.kirito.retronin.ui.theme.Cyan
@@ -96,13 +97,10 @@ fun HomeScreen(onOpenGame: (String) -> Unit, onOpenLibrary: () -> Unit) {
             Modifier.fillMaxWidth().padding(start = 24.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(Modifier.weight(1f)) {
-                Text("Retro", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
-                Text("Nin", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, color = Pink)
-            }
+            AppLogo(Modifier.weight(1f))
             Box(
                 Modifier
-                    .size(52.dp)
+                    .size(48.dp)
                     .clip(RoundedCornerShape(16.dp))
                     .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(16.dp))
                     .clickable(onClick = pickFolder),

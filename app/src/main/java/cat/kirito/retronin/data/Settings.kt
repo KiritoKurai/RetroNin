@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /** Preferències globals de l'app. Totes funcionen sense cap pagament: tot és desbloquejat. */
 data class AppSettings(
     val romFolderUri: String? = null,
-    val skinId: String = "porcellana",
+    val skinId: String = "blanca",
     val padOpacity: Float = 0.85f,
     val haptics: Boolean = true,
     val portraitScreens: String = "top-bottom",
@@ -31,7 +31,7 @@ class SettingsRepository private constructor(context: Context) {
 
     private fun read() = AppSettings(
         romFolderUri = prefs.getString("romFolderUri", null),
-        skinId = prefs.getString("skinId", "porcellana")!!,
+        skinId = prefs.getString("skinId", "blanca")!!,
         padOpacity = prefs.getFloat("padOpacity", 0.85f),
         haptics = prefs.getBoolean("haptics", true),
         portraitScreens = prefs.getString("portraitScreens", "top-bottom")!!,

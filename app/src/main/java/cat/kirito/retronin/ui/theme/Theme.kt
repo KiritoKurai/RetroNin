@@ -56,5 +56,8 @@ fun RetroNinTheme(content: @Composable () -> Unit) {
         onSecondaryContainer = accent,
         outline = Color(0xFF3A3E4E),
     )
-    MaterialTheme(colorScheme = colors, content = content)
+    MaterialTheme(colorScheme = colors, typography = AppTypography) {
+        // Surface: garanteix que tot el text tingui el color correcte sobre el fons fosc
+        androidx.compose.material3.Surface(color = Ink, contentColor = colors.onBackground, content = content)
+    }
 }
