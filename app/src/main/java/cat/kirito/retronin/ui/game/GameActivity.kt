@@ -14,7 +14,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import cat.kirito.retronin.skins.SkinGeometry
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -74,7 +78,10 @@ class GameActivity : ComponentActivity() {
     private var editing by mutableStateOf(false)
     private var fastForward by mutableStateOf(false)
     private var portrait by mutableStateOf(true)
-    private var layout by mutableStateOf(PadLayout.defaultPortrait)
+    private var layout by mutableStateOf<PadLayout?>(null)
+    private var geometry: SkinGeometry? = null
+    private var skinId by mutableStateOf(Skins.DEFAULT_ID)
+    private var viewportPending = true
     private var selectedControl by mutableStateOf<PadControl?>(null)
     private var gameReady = false
 
@@ -103,7 +110,7 @@ class GameActivity : ComponentActivity() {
 
         portrait = resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
         val settings = settingsRepo.settings.value
-        layout = loadLayout()
+        skinId = settingsRepo.gameSkin(game.id)
 
         val data = GLRetroViewData(this).apply {
             coreFilePath = MelonDs.CORE_LIB
@@ -114,7 +121,7 @@ class GameActivity : ComponentActivity() {
                 .map { Variable(it.key, it.value) }.toTypedArray()
             saveRAMState = saves.readSram()
             shader = shaderFor(settings.filter)
-            viewportAlignment = if (portrait) ViewportAlignment.TOP else ViewportAlignment.CENTER
+            viewportAlignment = ViewportAlignment.CENTER
             preferLowLatencyAudio = true
             rumbleEventsEnabled = false
         }
@@ -131,6 +138,7 @@ class GameActivity : ComponentActivity() {
         lifecycleScope.launch {
             retroView.getGLRetroEvents().first { it is GLRetroView.GLRetroEvents.FrameRendered }
             gameReady = true
+            applyViewportIfPossible()
             if (intent.getBooleanExtra(EXTRA_RESUME, false)) {
                 saves.readState(Saves.AUTO_SLOT)?.let { retroView.unserializeState(it) }
             }
@@ -155,12 +163,27 @@ class GameActivity : ComponentActivity() {
         setContent {
             RetroNinTheme {
                 val s by settingsRepo.settings.collectAsState()
-                Box(Modifier.fillMaxSize().background(Color.Black)) {
-                    AndroidView(factory = { retroView }, modifier = Modifier.fillMaxSize())
+                val skin = Skins.byId(skinId)
+                BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+                    val d = LocalDensity.current
+                    val wPx = with(d) { maxWidth.toPx() }
+                    val hPx = with(d) { maxHeight.toPx() }
+                    val sideBySide = (if (wPx < hPx) s.portraitScreens else s.landscapeScreens) == "left-right"
+                    val g = remember(wPx, hPx, sideBySide) { SkinGeometry.compute(wPx, hPx, d.density, sideBySide = sideBySide) }
+                    LaunchedEffect(g) {
+                        geometry = g
+                        if (!editing) layout = loadLayout()
+                        viewportPending = true
+                        applyViewportIfPossible()
+                    }
 
+                    AndroidView(factory = { retroView }, modifier = Modifier.fillMaxSize())
+                    ConsoleBody(skin, g)
+
+                    val currentLayout = layout ?: return@BoxWithConstraints
                     GamePadOverlay(
-                        layout = layout,
-                        skin = Skins.byId(s.skinId),
+                        layout = currentLayout,
+                        skin = skin,
                         opacity = s.padOpacity,
                         haptics = s.haptics,
                         fastForwardOn = fastForward,
@@ -168,16 +191,14 @@ class GameActivity : ComponentActivity() {
                         editMode = editing,
                         selected = selectedControl,
                         onSelect = { selectedControl = it },
-                        onItemChanged = { layout = layout.replace(it) },
+                        onItemChanged = { layout = currentLayout.replace(it) },
                     )
 
                     if (editing) {
                         LayoutEditorBar(
-                            selected = selectedControl?.let { c -> layout.items.first { it.control == c } },
-                            onChange = { layout = layout.replace(it) },
-                            onReset = {
-                                layout = if (portrait) PadLayout.defaultPortrait else PadLayout.defaultLandscape
-                            },
+                            selected = selectedControl?.let { c -> currentLayout.items.first { it.control == c } },
+                            onChange = { layout = currentLayout.replace(it) },
+                            onReset = { layout = g.defaultLayout(d.density) },
                             onDone = { finishEditing(save = true) },
                             onCancel = { finishEditing(save = false) },
                         )
@@ -197,7 +218,8 @@ class GameActivity : ComponentActivity() {
                                 editing = true
                                 syncEmuLifecycle()
                             },
-                            onSkin = { id -> settingsRepo.update { it.copy(skinId = id) } },
+                            skinId = skinId,
+                            onSkin = { id -> skinId = id; settingsRepo.setGameSkin(game.id, id) },
                             onOpacity = { v -> settingsRepo.update { it.copy(padOpacity = v) } },
                             onFilter = { f ->
                                 settingsRepo.update { it.copy(filter = f) }
@@ -245,6 +267,7 @@ class GameActivity : ComponentActivity() {
     private fun closeMenu() {
         menuOpen = false
         syncEmuLifecycle()
+        applyViewportIfPossible()
         hideSystemBars()
     }
 
@@ -258,11 +281,12 @@ class GameActivity : ComponentActivity() {
     }
 
     private fun finishEditing(save: Boolean) {
-        if (save) settingsRepo.savePadLayout(layoutKey(), layout.toJson())
+        if (save) layout?.let { settingsRepo.savePadLayout(layoutKey(), it.toJson()) }
         else layout = loadLayout()
         editing = false
         selectedControl = null
         syncEmuLifecycle()
+        applyViewportIfPossible()
     }
 
     // ---------- Desades ----------
@@ -330,14 +354,20 @@ class GameActivity : ComponentActivity() {
         if (newPortrait != portrait) {
             if (editing) finishEditing(save = true)
             portrait = newPortrait
-            layout = loadLayout()
             applyScreenLayout()
         }
         hideSystemBars()
     }
 
+    /** Col·loca la imatge del joc dins del marc de la skin. Només amb l'emulació en marxa. */
+    private fun applyViewportIfPossible() {
+        val g = geometry ?: return
+        if (!viewportPending || !gameReady || !emulationRunning) return
+        retroView.viewport = g.normalizedScreen
+        viewportPending = false
+    }
+
     private fun applyScreenLayout() {
-        retroView.viewportAlignment = if (portrait) ViewportAlignment.TOP else ViewportAlignment.CENTER
         if (gameReady) retroView.updateVariables(Variable(MelonDs.SCREEN_LAYOUT, screenLayoutFor(portrait)))
     }
 
@@ -346,12 +376,15 @@ class GameActivity : ComponentActivity() {
         return if (portrait) s.portraitScreens else s.landscapeScreens
     }
 
-    private fun layoutKey() = if (portrait) "portrait" else "landscape"
+    private fun layoutKey(): String {
+        val sideBySide = screenLayoutFor(portrait) == "left-right"
+        return (if (portrait) "portrait" else "landscape") + if (sideBySide) "_lr" else ""
+    }
 
-    private fun loadLayout() = PadLayout.fromJson(
-        settingsRepo.loadPadLayout(layoutKey()),
-        if (portrait) PadLayout.defaultPortrait else PadLayout.defaultLandscape,
-    )
+    private fun loadLayout(): PadLayout? {
+        val g = geometry ?: return null
+        return PadLayout.fromJson(settingsRepo.loadPadLayout(layoutKey()), g.defaultLayout(resources.displayMetrics.density))
+    }
 
     // ---------- Comandaments físics ----------
 

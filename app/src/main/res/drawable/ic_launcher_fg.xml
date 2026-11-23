@@ -1,15 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Dues pantalles apilades amb un "ninja" vermell: el logo de RetroNin -->
+<!-- Shuriken que també és una creu direccional: el "ninja" de RetroNin -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- pantalla de dalt -->
-    <path android:fillColor="#FF2DE2E6"
-        android:pathData="M34,30 h40 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-40 a4,4 0 0 1 -4,-4 v-14 a4,4 0 0 1 4,-4z" />
-    <!-- pantalla de baix -->
-    <path android:fillColor="#FFFF3D6E"
-        android:pathData="M34,56 h40 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-40 a4,4 0 0 1 -4,-4 v-14 a4,4 0 0 1 4,-4z" />
-    <!-- franja "cinta ninja" -->
-    <path android:fillColor="#FF0E0F14" android:pathData="M30,38 h48 v5 h-48z" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="M44,39 h5 v3 h-5z M59,39 h5 v3 h-5z" />
+    <group android:pivotX="54" android:pivotY="54" android:rotation="12">
+        <!-- ombra -->
+        <path android:fillColor="#40000000" android:fillType="evenOdd"
+            android:pathData="M54,27 Q58,49 82,56 Q58,59 54,85 Q50,59 26,56 Q50,49 54,27Z M54,56m-5,0a5,5 0,1 0,10 0a5,5 0,1 0,-10 0" />
+        <!-- estrella -->
+        <path android:fillType="evenOdd"
+            android:pathData="M54,24 Q58,46 84,54 Q58,57 54,84 Q50,57 24,54 Q50,46 54,24Z M54,54m-5,0a5,5 0,1 0,10 0a5,5 0,1 0,-10 0">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="30" android:startY="26" android:endX="80" android:endY="82">
+                    <item android:offset="0" android:color="#FFFFFFFF" />
+                    <item android:offset="0.6" android:color="#FFD9FBFF" />
+                    <item android:offset="1" android:color="#FF7FF0F2" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <!-- fil de llum -->
+        <path android:fillColor="#00000000" android:strokeColor="#AAFFFFFF" android:strokeWidth="0.8"
+            android:pathData="M54,27 Q56.5,46 77,53" />
+    </group>
+    <!-- píxels -->
+    <path android:fillColor="#FF2DE2E6" android:pathData="M76,32h4v4h-4z M81,27h3v3h-3z" />
+    <path android:fillColor="#FFFF3D6E" android:pathData="M28,74h4v4h-4z M24,79h3v3h-3z" />
 </vector>

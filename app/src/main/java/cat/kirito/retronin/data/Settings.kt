@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /** Preferències globals de l'app. Totes funcionen sense cap pagament: tot és desbloquejat. */
 data class AppSettings(
     val romFolderUri: String? = null,
-    val skinId: String = "neo",
+    val skinId: String = "porcellana",
     val padOpacity: Float = 0.85f,
     val haptics: Boolean = true,
     val portraitScreens: String = "top-bottom",
@@ -17,6 +17,9 @@ data class AppSettings(
     val autoSaveOnExit: Boolean = true,
     val fastForwardSpeed: Int = 2,
     val filter: String = "sharp", // sharp | smooth | lcd | upscale
+    val accent: String = "menta",  // color principal de la interfície
+    val coverSize: String = "m",   // s | m | l
+    val showTitles: Boolean = true,
 )
 
 class SettingsRepository private constructor(context: Context) {
@@ -28,7 +31,7 @@ class SettingsRepository private constructor(context: Context) {
 
     private fun read() = AppSettings(
         romFolderUri = prefs.getString("romFolderUri", null),
-        skinId = prefs.getString("skinId", "neo")!!,
+        skinId = prefs.getString("skinId", "porcellana")!!,
         padOpacity = prefs.getFloat("padOpacity", 0.85f),
         haptics = prefs.getBoolean("haptics", true),
         portraitScreens = prefs.getString("portraitScreens", "top-bottom")!!,
@@ -36,6 +39,9 @@ class SettingsRepository private constructor(context: Context) {
         autoSaveOnExit = prefs.getBoolean("autoSaveOnExit", true),
         fastForwardSpeed = prefs.getInt("fastForwardSpeed", 2),
         filter = prefs.getString("filter", "sharp")!!,
+        accent = prefs.getString("accent", "menta")!!,
+        coverSize = prefs.getString("coverSize", "m")!!,
+        showTitles = prefs.getBoolean("showTitles", true),
     )
 
     fun update(block: (AppSettings) -> AppSettings) {
@@ -50,9 +56,21 @@ class SettingsRepository private constructor(context: Context) {
             .putBoolean("autoSaveOnExit", s.autoSaveOnExit)
             .putInt("fastForwardSpeed", s.fastForwardSpeed)
             .putString("filter", s.filter)
+            .putString("accent", s.accent)
+            .putString("coverSize", s.coverSize)
+            .putBoolean("showTitles", s.showTitles)
             .apply()
         _settings.value = s
     }
+
+    /** Skin triada per a un joc concret (si no n'hi ha, s'usa la global). */
+    fun gameSkin(gameId: String): String = prefs.getString("skin_$gameId", null) ?: _settings.value.skinId
+    fun setGameSkin(gameId: String, skinId: String) {
+        prefs.edit().putString("skin_$gameId", skinId).apply()
+        _gameSkinVersion.value++
+    }
+    private val _gameSkinVersion = MutableStateFlow(0)
+    val gameSkinVersion: StateFlow<Int> = _gameSkinVersion.asStateFlow()
 
     /** Distribucions de controls desades (JSON), una per orientació. */
     fun loadPadLayout(key: String): String? = prefs.getString("pad_$key", null)

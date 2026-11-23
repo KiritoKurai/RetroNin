@@ -19,34 +19,28 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import cat.kirito.retronin.input.PadControl
 import cat.kirito.retronin.input.PadItem
 import cat.kirito.retronin.input.PadLayout
-import cat.kirito.retronin.skins.ButtonShape
-import cat.kirito.retronin.skins.Skin
-import kotlin.math.abs
+import cat.kirito.retronin.skins.ConsoleSkin
+import cat.kirito.retronin.skins.SkinGeometry
+import cat.kirito.retronin.skins.drawConsoleBody
+import cat.kirito.retronin.skins.drawDPad
+import cat.kirito.retronin.skins.drawIconButton
+import cat.kirito.retronin.skins.drawPillButton
+import cat.kirito.retronin.skins.drawRoundButton
+import cat.kirito.retronin.skins.drawShoulderButton
 import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -58,6 +52,15 @@ interface PadListener {
     fun onFastForward()
 }
 
+/** Carcassa de la consola: tot menys el forat on es veu el joc. No captura tocs. */
+@Composable
+fun ConsoleBody(skin: ConsoleSkin, geometry: SkinGeometry, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    Canvas(modifier.fillMaxSize()) {
+        drawConsoleBody(skin, geometry.screen, measurer, geometry.portrait)
+    }
+}
+
 /**
  * Capa de controls tàctils. Les zones sense botons deixen passar el toc
  * a la vista del joc (per a la pantalla tàctil de la DS).
@@ -65,11 +68,11 @@ interface PadListener {
 @Composable
 fun GamePadOverlay(
     layout: PadLayout,
-    skin: Skin,
+    skin: ConsoleSkin,
     opacity: Float,
     haptics: Boolean,
     fastForwardOn: Boolean,
-    listener: PadListener,
+    listener: PadListener?,
     editMode: Boolean = false,
     selected: PadControl? = null,
     onSelect: (PadControl) -> Unit = {},
@@ -90,15 +93,13 @@ fun GamePadOverlay(
                 .size(sizeDp)
                 .alpha(if (item.visible) opacity else 0.35f)
 
-            mod = if (editMode) {
-                mod
+            if (editMode) {
+                mod = mod
                     .then(
                         if (selected == item.control) Modifier.border(2.dp, Color.Yellow, RoundedCornerShape(12.dp))
-                        else Modifier
+                        else Modifier.border(1.dp, Color.White.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
                     )
-                    .pointerInput(item.control) {
-                        detectTapGestures { onSelect(currentItem.control) }
-                    }
+                    .pointerInput(item.control) { detectTapGestures { onSelect(currentItem.control) } }
                     .pointerInput(item.control, wPx, hPx) {
                         detectDragGestures(onDragStart = { onSelect(currentItem.control) }) { change, drag ->
                             change.consume()
@@ -111,18 +112,13 @@ fun GamePadOverlay(
                             )
                         }
                     }
-            } else mod
+            }
 
-            Box(mod, contentAlignment = Alignment.Center) {
+            Box(mod) {
+                val active = if (editMode) null else listener
                 when (item.control) {
-                    PadControl.DPAD -> DPad(skin, haptics, if (editMode) null else listener)
-                    else -> PadButton(
-                        control = item.control,
-                        skin = skin,
-                        haptics = haptics,
-                        active = item.control == PadControl.FAST && fastForwardOn,
-                        listener = if (editMode) null else listener,
-                    )
+                    PadControl.DPAD -> DPad(skin, haptics, active)
+                    else -> PadButton(item.control, skin, haptics, item.control == PadControl.FAST && fastForwardOn, active)
                 }
             }
         }
@@ -132,7 +128,7 @@ fun GamePadOverlay(
 @Composable
 private fun PadButton(
     control: PadControl,
-    skin: Skin,
+    skin: ConsoleSkin,
     haptics: Boolean,
     active: Boolean,
     listener: PadListener?,
@@ -140,13 +136,6 @@ private fun PadButton(
     var pressed by remember { mutableStateOf(false) }
     val view = LocalView.current
     val measurer = rememberTextMeasurer()
-    val accent = when (control) {
-        PadControl.A -> skin.abxy[0]
-        PadControl.B -> skin.abxy[1]
-        PadControl.X -> skin.abxy[2]
-        PadControl.Y -> skin.abxy[3]
-        else -> skin.outline
-    }
 
     val input = if (listener == null) Modifier else Modifier.pointerInput(control) {
         pressGestures(
@@ -167,90 +156,25 @@ private fun PadButton(
     }
 
     Canvas(Modifier.fillMaxSize().then(input)) {
-        val isPill = control == PadControl.START || control == PadControl.SELECT
-        val isShoulder = control == PadControl.L || control == PadControl.R
-        val h = when {
-            isPill -> size.height * 0.42f
-            isShoulder -> size.height * 0.6f
-            else -> size.height
-        }
-        val topLeft = Offset(0f, (size.height - h) / 2)
-        val rectSize = Size(size.width, h)
-        val fill = if (pressed || active) skin.facePressed else skin.face
-        val outline = if (control.isFaceButton) accent else skin.outline
-
-        if ((pressed || active) && skin.glow != null) {
-            drawCircle(
-                Brush.radialGradient(listOf(skin.glow.copy(alpha = 0.55f), Color.Transparent)),
-                radius = size.minDimension * 0.75f,
-            )
-        }
-
-        val shape = when {
-            isPill || isShoulder -> ButtonShape.ROUNDED
-            control == PadControl.MENU || control == PadControl.FAST -> ButtonShape.CIRCLE
-            else -> skin.shape
-        }
-        drawShape(shape, topLeft, rectSize, fill, outline, skin.outlineWidth.dp.toPx(), round = if (isPill) h / 2 else h * 0.3f)
-
-        val label = control.label
-        val fontSize = when {
-            isPill -> (h * 0.38f)
-            label.length > 1 && control != PadControl.FAST -> h * 0.3f
-            else -> h * 0.42f
-        }
-        val layoutResult = measurer.measure(
-            label,
-            TextStyle(
-                color = if (control.isFaceButton && !pressed) accent else skin.label,
-                fontSize = (fontSize / density).sp,
-                fontWeight = FontWeight.Bold,
-            ),
-        )
-        drawText(
-            layoutResult,
-            topLeft = Offset(
-                (size.width - layoutResult.size.width) / 2,
-                (size.height - layoutResult.size.height) / 2,
-            ),
-        )
-    }
-}
-
-private fun DrawScope.drawShape(
-    shape: ButtonShape, topLeft: Offset, size: Size, fill: Color, outline: Color, stroke: Float, round: Float,
-) {
-    when (shape) {
-        ButtonShape.CIRCLE -> {
-            val r = size.minDimension / 2 - stroke
-            val c = Offset(topLeft.x + size.width / 2, topLeft.y + size.height / 2)
-            drawCircle(fill, r, c)
-            drawCircle(outline, r, c, style = Stroke(stroke))
-        }
-        ButtonShape.ROUNDED -> {
-            val inset = stroke / 2
-            val tl = topLeft + Offset(inset, inset)
-            val sz = Size(size.width - stroke, size.height - stroke)
-            drawRoundRect(fill, tl, sz, CornerRadius(round))
-            drawRoundRect(outline, tl, sz, CornerRadius(round), style = Stroke(stroke))
-        }
-        ButtonShape.DIAMOND_CUT -> {
-            val cut = size.minDimension * 0.28f
-            val l = topLeft.x + stroke; val t = topLeft.y + stroke
-            val r = topLeft.x + size.width - stroke; val b = topLeft.y + size.height - stroke
-            val p = Path().apply {
-                moveTo(l + cut, t); lineTo(r - cut, t); lineTo(r, t + cut); lineTo(r, b - cut)
-                lineTo(r - cut, b); lineTo(l + cut, b); lineTo(l, b - cut); lineTo(l, t + cut); close()
+        when (control) {
+            PadControl.A, PadControl.B, PadControl.X, PadControl.Y -> {
+                val idx = when (control) { PadControl.A -> 0; PadControl.B -> 1; PadControl.X -> 2; else -> 3 }
+                val face = skin.faceColor(idx)
+                val labelColor = if (skin.abxyLabelTint) face else skin.buttonLabel
+                drawRoundButton(skin, face, control.label, labelColor, pressed, measurer)
             }
-            drawPath(p, fill)
-            drawPath(p, outline, style = Stroke(stroke))
+            PadControl.START, PadControl.SELECT -> drawPillButton(skin, control.label, pressed, measurer)
+            PadControl.L, PadControl.R -> drawShoulderButton(skin, control.label, pressed, measurer)
+            PadControl.MENU -> drawIconButton(skin, isMenu = true, pressed = pressed, active = false, measurer = measurer)
+            PadControl.FAST -> drawIconButton(skin, isMenu = false, pressed = pressed, active = active, measurer = measurer)
+            PadControl.DPAD -> Unit
         }
     }
 }
 
 /** Creu direccional de 8 direccions; envia l'eix DPAD al nucli. */
 @Composable
-private fun DPad(skin: Skin, haptics: Boolean, listener: PadListener?) {
+private fun DPad(skin: ConsoleSkin, haptics: Boolean, listener: PadListener?) {
     var dir by remember { mutableStateOf(Offset.Zero) }
     val view = LocalView.current
 
@@ -278,35 +202,7 @@ private fun DPad(skin: Skin, haptics: Boolean, listener: PadListener?) {
         }
     }
 
-    Canvas(Modifier.fillMaxSize().then(input)) {
-        val w = size.width; val h = size.height
-        val arm = w / 3
-        val stroke = skin.outlineWidth.dp.toPx()
-        val cross = Path().apply {
-            moveTo(arm, 0f); lineTo(2 * arm, 0f); lineTo(2 * arm, arm); lineTo(w, arm)
-            lineTo(w, 2 * arm); lineTo(2 * arm, 2 * arm); lineTo(2 * arm, h); lineTo(arm, h)
-            lineTo(arm, 2 * arm); lineTo(0f, 2 * arm); lineTo(0f, arm); lineTo(arm, arm); close()
-        }
-        drawPath(cross, skin.dpad)
-        drawPath(cross, skin.outline, style = Stroke(stroke))
-
-        // Fletxes; s'il·luminen segons la direcció premuda
-        val c = Offset(w / 2, h / 2)
-        val tri = arm * 0.28f
-        listOf(Offset(0f, -1f), Offset(0f, 1f), Offset(-1f, 0f), Offset(1f, 0f)).forEach { d ->
-            val active = (d.x != 0f && d.x == dir.x) || (d.y != 0f && d.y == dir.y)
-            val tip = c + d * (arm * 1.25f)
-            val base = c + d * (arm * 0.95f)
-            val perp = Offset(-d.y, d.x) * tri
-            val p = Path().apply {
-                moveTo(tip.x, tip.y); lineTo(base.x + perp.x, base.y + perp.y); lineTo(base.x - perp.x, base.y - perp.y); close()
-            }
-            drawPath(p, if (active) skin.glow ?: skin.facePressed else skin.dpadArrow)
-        }
-        if (dir != Offset.Zero) {
-            drawCircle(skin.facePressed, arm * 0.35f, c + Offset(dir.x, dir.y) * (arm * 0.5f))
-        }
-    }
+    Canvas(Modifier.fillMaxSize().then(input)) { drawDPad(skin, dir) }
 }
 
 private fun directionFor(pos: Offset, w: Float, h: Float): Offset {
@@ -314,12 +210,10 @@ private fun directionFor(pos: Offset, w: Float, h: Float): Offset {
     val dy = pos.y - h / 2
     if (hypot(dx, dy) < w * 0.12f) return Offset.Zero
     val angle = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble()))
-    // 8 sectors de 45º
-    val sector = (((angle + 360 + 22.5) % 360) / 45).toInt()
-    return when (sector) {
+    return when ((((angle + 360 + 22.5) % 360) / 45).toInt()) {
         0 -> Offset(1f, 0f); 1 -> Offset(1f, 1f); 2 -> Offset(0f, 1f); 3 -> Offset(-1f, 1f)
         4 -> Offset(-1f, 0f); 5 -> Offset(-1f, -1f); 6 -> Offset(0f, -1f); else -> Offset(1f, -1f)
-    }.let { if (abs(it.x) + abs(it.y) == 0f) Offset.Zero else it }
+    }
 }
 
 private suspend fun PointerInputScope.pressGestures(onPress: () -> Unit, onRelease: () -> Unit) {

@@ -35,7 +35,53 @@ class Saves(context: Context, private val saveName: String) {
         }
     }
 
+    /**
+     * Importa una partida d'un altre emulador (.sav, .dsv, .srm) com a SRAM d'aquest joc.
+     * Fa una còpia de seguretat de la partida actual i esborra la desada automàtica
+     * (si no, "Continuar" tornaria a l'estat antic per sobre de la partida importada).
+     * Retorna la mida final o llança una excepció amb el motiu.
+     */
+    fun importSave(raw: ByteArray): Int {
+        val data = normalizeSave(raw)
+        require(data.isNotEmpty()) { "El fitxer és buit" }
+        sramFile.takeIf { it.exists() }?.let { it.copyTo(File(savesDir, "$saveName.srm.bak"), overwrite = true) }
+        writeSram(data)
+        File(statesDir, "$saveName.slot$AUTO_SLOT.state").delete()
+        return data.size
+    }
+
+    /** Exporta la partida actual en format .sav pla (compatible amb la majoria d'emuladors). */
+    fun exportSave(): ByteArray? = readSram()
+
     companion object {
+        private const val DESMUME_FOOTER = "|<--Snip above here to create a raw sav by excluding this DeSmuME savedata footer:"
+
+        /**
+         * Converteix formats habituals a una partida "crua":
+         *  - .dsv de DeSmuME: treu el peu de 122 bytes
+         *  - fitxers amb uns quants bytes de més: retalla a la mida estàndard (potència de 2)
+         */
+        fun normalizeSave(raw: ByteArray): ByteArray {
+            var data = raw
+            val marker = DESMUME_FOOTER.toByteArray(Charsets.US_ASCII)
+            val idx = lastIndexOf(data, marker)
+            if (idx > 0) data = data.copyOf(idx)
+
+            val pow2 = Integer.highestOneBit(data.size)
+            if (data.size != pow2 && data.size - pow2 in 1..256) data = data.copyOf(pow2)
+            return data
+        }
+
+        private fun lastIndexOf(haystack: ByteArray, needle: ByteArray): Int {
+            if (needle.size > haystack.size) return -1
+            val start = maxOf(0, haystack.size - 4096)
+            outer@ for (i in haystack.size - needle.size downTo start) {
+                for (j in needle.indices) if (haystack[i + j] != needle[j]) continue@outer
+                return i
+            }
+            return -1
+        }
+
         const val AUTO_SLOT = 0
         val MANUAL_SLOTS = 1..4
 

@@ -1,0 +1,274 @@
+package cat.kirito.retronin.ui.detail
+
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import cat.kirito.retronin.data.LibraryRepository
+import cat.kirito.retronin.data.SettingsRepository
+import cat.kirito.retronin.emu.Saves
+import cat.kirito.retronin.skins.ConsoleSkin
+import cat.kirito.retronin.skins.SkinCategory
+import cat.kirito.retronin.skins.Skins
+import cat.kirito.retronin.ui.components.Chip
+import cat.kirito.retronin.ui.components.GameCover
+import cat.kirito.retronin.ui.game.GameActivity
+import cat.kirito.retronin.ui.game.SkinMockup
+
+@Composable
+fun GameDetailScreen(gameId: String, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val library = remember { LibraryRepository.get(context) }
+    val settingsRepo = remember { SettingsRepository.get(context) }
+    val games by library.games.collectAsState()
+    val game = games.firstOrNull { it.id == gameId } ?: return
+    val skinVersion by settingsRepo.gameSkinVersion.collectAsState()
+    val selectedSkin = remember(skinVersion, gameId) { settingsRepo.gameSkin(gameId) }
+    var category by remember { mutableStateOf<SkinCategory?>(null) }
+    var askResume by remember { mutableStateOf(false) }
+    var refresh by remember { mutableIntStateOf(0) }
+    val saves = remember(game.saveName) { Saves(context, game.saveName) }
+    val hasAuto = remember(refresh, game.saveName) { Saves.hasAutoState(context, game.saveName) }
+
+    // Importar / exportar partides d'altres emuladors
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val msg = runCatching {
+                val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+                val size = saves.importSave(bytes)
+                "Partida importada (${size / 1024} KB). Comença el joc per carregar-la."
+            }.getOrElse { "No s'ha pogut importar: ${it.message}" }
+            refresh++
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+        }
+    }
+    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) {
+            val data = saves.exportSave()
+            val msg = if (data == null) "Encara no hi ha cap partida desada" else runCatching {
+                context.contentResolver.openOutputStream(uri)!!.use { it.write(data) }
+                "Partida exportada"
+            }.getOrElse { "Error en exportar" }
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    val skins = Skins.all.filter { category == null || it.category == category }
+
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(160.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 120.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Hero(gameTitle = game.title, systemName = game.system.displayName, favorite = game.favorite,
+                    cover = { GameCover(game, Modifier.fillMaxSize()) },
+                    onBack = onBack, onFavorite = { library.toggleFavorite(game.id) })
+            }
+
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 4.dp)) {
+                    OutlinedButton(onClick = { importer.launch(arrayOf("*/*")) }) {
+                        Icon(Icons.Default.Download, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Importar partida")
+                    }
+                    OutlinedButton(onClick = { exporter.launch("${game.saveName}.sav") }) {
+                        Icon(Icons.Default.Upload, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Exportar")
+                    }
+                }
+            }
+
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(Modifier.padding(top = 12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("APARENÇA", letterSpacing = 2.sp, style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                        Text("${Skins.all.size} per a aquest sistema", color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item { FilterChip(category == null, { category = null }, { Text("Totes") }) }
+                        items(SkinCategory.entries.filter { c -> Skins.all.any { it.category == c } }) { c ->
+                            FilterChip(category == c, { category = c }, { Text(c.label) })
+                        }
+                    }
+                }
+            }
+
+            items(skins, key = { it.id }) { skin ->
+                SkinCard(skin, selected = skin.id == selectedSkin) { settingsRepo.setGameSkin(game.id, skin.id) }
+            }
+        }
+
+        // Botó fix per començar
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.background)))
+                .navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp),
+        ) {
+            Button(
+                onClick = { if (hasAuto) askResume = true else GameActivity.launch(context, game.id, resume = false) },
+                modifier = Modifier.fillMaxWidth().height(60.dp),
+                shape = RoundedCornerShape(20.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+            ) {
+                Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(10.dp))
+                Text(if (hasAuto) "Jugar" else "Iniciar joc", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+
+    if (askResume) {
+        AlertDialog(
+            onDismissRequest = { askResume = false },
+            title = { Text(game.title) },
+            text = { Text("Tens una partida desada automàticament. Vols continuar on ho vas deixar?") },
+            confirmButton = {
+                Button(onClick = { askResume = false; GameActivity.launch(context, game.id, resume = true) }) { Text("Continuar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { askResume = false; GameActivity.launch(context, game.id, resume = false) }) { Text("Començar") }
+            },
+        )
+    }
+}
+
+@Composable
+private fun Hero(
+    gameTitle: String, systemName: String, favorite: Boolean,
+    cover: @Composable () -> Unit, onBack: () -> Unit, onFavorite: () -> Unit,
+) {
+    Box(Modifier.fillMaxWidth().height(300.dp).padding(horizontal = 0.dp)) {
+        // Caràtula desenfocada de fons
+        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)).blur(18.dp)) { cover() }
+        Box(
+            Modifier.fillMaxSize()
+                .background(Brush.verticalGradient(0f to Color(0x66000000), 1f to MaterialTheme.colorScheme.background))
+        )
+        Row(Modifier.statusBarsPadding().padding(top = 8.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            RoundIcon(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Enrere", tint = Color.White) }
+            Spacer(Modifier.weight(1f))
+            RoundIcon(onFavorite) {
+                Icon(if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Preferit",
+                    tint = if (favorite) MaterialTheme.colorScheme.secondary else Color.White)
+            }
+        }
+        Row(Modifier.align(Alignment.BottomStart).padding(bottom = 8.dp), verticalAlignment = Alignment.Bottom) {
+            Box(
+                Modifier.width(110.dp).aspectRatio(0.8f).clip(RoundedCornerShape(14.dp))
+                    .border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(14.dp))
+            ) { cover() }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Chip(systemName)
+                Spacer(Modifier.height(8.dp))
+                Text(gameTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                    color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoundIcon(onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x66000000))
+            .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(16.dp)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/** Targeta d'una skin: mòbil en vertical i en horitzontal, com una foto de producte. */
+@Composable
+private fun SkinCard(skin: ConsoleSkin, selected: Boolean, onClick: () -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
+    Column(
+        Modifier
+            .clip(RoundedCornerShape(22.dp))
+            .background(
+                if (selected) Brush.verticalGradient(listOf(accent.copy(alpha = 0.25f), MaterialTheme.colorScheme.surface))
+                else Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface))
+            )
+            .border(if (selected) 2.dp else 1.dp, if (selected) accent else Color(0x22FFFFFF), RoundedCornerShape(22.dp))
+            .clickable(onClick = onClick)
+            .padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+            SkinMockup(skin, Modifier.align(Alignment.TopEnd).padding(end = 6.dp).width(66.dp))
+            SkinMockup(skin, Modifier.align(Alignment.BottomStart).offset(y = (-6).dp).width(124.dp), landscape = true)
+            if (selected) {
+                Box(
+                    Modifier.align(Alignment.TopStart).size(30.dp).clip(CircleShape).background(accent),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Default.Check, null, tint = Color.Black, modifier = Modifier.size(18.dp)) }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(skin.name, fontWeight = FontWeight.SemiBold, color = if (selected) accent else Color.White)
+        Text(skin.category.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}

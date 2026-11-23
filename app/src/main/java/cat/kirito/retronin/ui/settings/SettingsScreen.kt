@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,12 +42,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cat.kirito.retronin.data.LibraryRepository
 import cat.kirito.retronin.data.SettingsRepository
-import cat.kirito.retronin.ui.game.SkinPicker
+import cat.kirito.retronin.ui.game.SkinRow
+import cat.kirito.retronin.ui.theme.Accents
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen() {
     val context = LocalContext.current
     val repo = remember { SettingsRepository.get(context) }
     val library = remember { LibraryRepository.get(context) }
@@ -64,16 +73,35 @@ fun SettingsScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Configuració") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Enrere") } },
+                title = { Text("Ajustos") },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
     ) { padding ->
         Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            Header("Aparença")
+            Text("Color principal")
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Accents.forEach { a ->
+                    Box(
+                        Modifier.size(36.dp).clip(CircleShape).background(a.color)
+                            .border(if (s.accent == a.id) 3.dp else 0.dp, Color.White, CircleShape)
+                            .clickable { repo.update { it.copy(accent = a.id) } },
+                    )
+                }
+            }
+            Text("Mida de les caràtules")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("s" to "Petites", "m" to "Mitjanes", "l" to "Grans").forEach { (id, l) ->
+                    FilterChip(s.coverSize == id, { repo.update { it.copy(coverSize = id) } }, { Text(l) })
+                }
+            }
+            ToggleRow("Mostrar títols sobre les caràtules", s.showTitles) { v -> repo.update { it.copy(showTitles = v) } }
+
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Header("Biblioteca")
             Text(
                 s.romFolderUri?.let { Uri.decode(it).substringAfterLast(':') } ?: "Cap carpeta triada",
@@ -86,10 +114,12 @@ fun SettingsScreen(onBack: () -> Unit) {
                     enabled = s.romFolderUri != null,
                 ) { Text("Reescanejar") }
             }
+            OutlinedButton(onClick = { scope.launch { library.resolveCovers(force = true) } }) { Text("Tornar a buscar caràtules") }
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Header("Controls tàctils")
-            SkinPicker(selectedId = s.skinId, onSelect = { id -> repo.update { it.copy(skinId = id) } })
+            Text("Skin per defecte (cada joc pot tenir la seva)")
+            SkinRow(selectedId = s.skinId, onSelect = { id -> repo.update { it.copy(skinId = id) } })
             Spacer(Modifier.height(4.dp))
             Text("Opacitat: ${(s.padOpacity * 100).toInt()}%")
             Slider(s.padOpacity, { v -> repo.update { it.copy(padOpacity = v) } }, valueRange = 0.15f..1f)
@@ -123,7 +153,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Header("Quant a")
             Text(
-                "RetroNin 0.1 · Programari lliure (GPL-3.0)\n" +
+                "RetroNin 0.2 · Programari lliure (GPL-3.0)\n" +
                     "Emulació: melonDS (libretro) · Motor: LibretroDroid\n" +
                     "No inclou cap joc ni BIOS.",
                 style = MaterialTheme.typography.bodySmall,

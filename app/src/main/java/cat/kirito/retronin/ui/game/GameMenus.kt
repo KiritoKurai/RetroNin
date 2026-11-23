@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -54,7 +55,6 @@ import cat.kirito.retronin.data.AppSettings
 import cat.kirito.retronin.data.Game
 import cat.kirito.retronin.emu.Saves
 import cat.kirito.retronin.input.PadItem
-import cat.kirito.retronin.skins.Skin
 import cat.kirito.retronin.skins.Skins
 import java.text.DateFormat
 import java.util.Date
@@ -64,6 +64,7 @@ fun PauseMenu(
     game: Game,
     saves: Saves,
     settings: AppSettings,
+    skinId: String,
     portrait: Boolean,
     onResume: () -> Unit,
     onSaveState: (Int) -> Unit,
@@ -116,7 +117,7 @@ fun PauseMenu(
                             MenuAction(Icons.AutoMirrored.Filled.ExitToApp, "Desar i sortir", onQuit)
                         }
                         1 -> SlotsSection(saves, onSaveState, onLoadState)
-                        2 -> AppearanceSection(settings, portrait, onSkin, onOpacity, onFilter, onScreens)
+                        2 -> AppearanceSection(settings, skinId, portrait, onSkin, onOpacity, onFilter, onScreens)
                     }
                 }
             }
@@ -166,15 +167,16 @@ private fun SlotsSection(saves: Saves, onSave: (Int) -> Unit, onLoad: (Int) -> U
 @Composable
 private fun AppearanceSection(
     settings: AppSettings,
+    skinId: String,
     portrait: Boolean,
     onSkin: (String) -> Unit,
     onOpacity: (Float) -> Unit,
     onFilter: (String) -> Unit,
     onScreens: (String) -> Unit,
 ) {
-    Text("Skin dels controls", style = MaterialTheme.typography.labelLarge)
+    Text("Skin per a aquest joc", style = MaterialTheme.typography.labelLarge)
     Spacer(Modifier.height(8.dp))
-    SkinPicker(selectedId = settings.skinId, onSelect = onSkin)
+    SkinRow(selectedId = skinId, onSelect = onSkin)
 
     Spacer(Modifier.height(16.dp))
     Text("Opacitat: ${(settings.padOpacity * 100).toInt()}%", style = MaterialTheme.typography.labelLarge)
@@ -200,54 +202,28 @@ private fun AppearanceSection(
     }
 }
 
-/** Selector horitzontal de skins amb una petita previsualització de cada una. */
+/** Fila horitzontal de skins amb una miniatura real de cada una. */
 @Composable
-fun SkinPicker(selectedId: String, onSelect: (String) -> Unit) {
+fun SkinRow(selectedId: String, onSelect: (String) -> Unit) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         items(Skins.all, key = { it.id }) { skin ->
-            SkinPreview(skin, selected = skin.id == selectedId) { onSelect(skin.id) }
-        }
-    }
-}
-
-@Composable
-fun SkinPreview(skin: Skin, selected: Boolean, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier
-                .size(width = 96.dp, height = 64.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(skin.previewBackground)
-                .border(
-                    if (selected) 2.dp else 1.dp,
-                    if (selected) MaterialTheme.colorScheme.primary else Color(0x33FFFFFF),
-                    RoundedCornerShape(14.dp),
-                )
-                .clickable(onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            // Miniatura: quatre botons en rombe amb els colors de la skin
-            Box(Modifier.size(48.dp)) {
-                val dot = 16.dp
-                listOf(
-                    Triple(16.dp, 0.dp, skin.abxy[2]),   // X
-                    Triple(0.dp, 16.dp, skin.abxy[3]),   // Y
-                    Triple(32.dp, 16.dp, skin.abxy[0]),  // A
-                    Triple(16.dp, 32.dp, skin.abxy[1]),  // B
-                ).forEach { (x, y, c) ->
-                    Box(
-                        Modifier
-                            .padding(start = x, top = y)
-                            .size(dot)
-                            .clip(CircleShape)
-                            .background(skin.face)
-                            .border(1.5.dp, c, CircleShape)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .border(
+                        if (skin.id == selectedId) 2.dp else 0.dp,
+                        if (skin.id == selectedId) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        RoundedCornerShape(14.dp),
                     )
-                }
+                    .clickable { onSelect(skin.id) }
+                    .padding(6.dp),
+            ) {
+                SkinMockup(skin, Modifier.width(64.dp))
+                Spacer(Modifier.height(4.dp))
+                Text(skin.name, style = MaterialTheme.typography.labelSmall)
             }
         }
-        Spacer(Modifier.height(4.dp))
-        Text(skin.name, style = MaterialTheme.typography.labelMedium)
     }
 }
 

@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.DocumentsContract
+import cat.kirito.retronin.systems.GameSystem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,7 +27,13 @@ data class Game(
     val size: Long,
     val lastPlayed: Long = 0L,
     val favorite: Boolean = false,
+    val systemId: String = GameSystem.NDS.id,
+    /** URL de la caràtula; null = encara no buscada, "" = no trobada. */
+    val cover: String? = null,
 ) {
+    val system: GameSystem get() = GameSystem.byId(systemId)
+
+
     /** Nom base per als fitxers de desada (.srm, estats). */
     val saveName: String get() = fileName.substringBeforeLast('.')
 }
@@ -81,7 +88,7 @@ class LibraryRepository private constructor(private val context: Context) {
                         val size = c.getLong(3)
                         if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
                             stack.add(childId)
-                        } else if (name.endsWith(".nds", ignoreCase = true)) {
+                        } else if (GameSystem.forFile(name) != null) {
                             val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, childId)
                             val id = sha1(uri.toString())
                             val old = previous[id]
@@ -93,8 +100,20 @@ class LibraryRepository private constructor(private val context: Context) {
             }
             _games.value = found.sortedBy { it.title.lowercase() }
             persist()
+            resolveCovers()
         } finally {
             _scanning.value = false
+        }
+    }
+
+    private val covers = CoverResolver(context)
+
+    /** Busca caràtules dels jocs que encara no en tenen. */
+    suspend fun resolveCovers(force: Boolean = false) = withContext(Dispatchers.IO) {
+        _games.value.filter { force || it.cover == null }.forEach { g ->
+            // si falla la xarxa es deixa sense marcar i es tornarà a provar més endavant
+            val result = runCatching { covers.resolve(g) }
+            if (result.isSuccess) mutate(g.id) { it.copy(cover = result.getOrNull() ?: "") }
         }
     }
 
@@ -117,6 +136,8 @@ class LibraryRepository private constructor(private val context: Context) {
             size = size,
             lastPlayed = old?.lastPlayed ?: 0L,
             favorite = old?.favorite ?: false,
+            cover = old?.cover,
+            systemId = (GameSystem.forFile(name) ?: GameSystem.NDS).id,
         )
     }
 
@@ -136,6 +157,8 @@ class LibraryRepository private constructor(private val context: Context) {
                 size = o.optLong("size"),
                 lastPlayed = o.optLong("lastPlayed"),
                 favorite = o.optBoolean("favorite"),
+                systemId = o.optString("system", GameSystem.NDS.id),
+                cover = if (o.has("cover")) o.getString("cover") else null,
             )
         }
     }.getOrDefault(emptyList())
@@ -149,6 +172,8 @@ class LibraryRepository private constructor(private val context: Context) {
                 put("publisher", g.publisher ?: ""); put("gameCode", g.gameCode)
                 put("iconPath", g.iconPath ?: ""); put("size", g.size)
                 put("lastPlayed", g.lastPlayed); put("favorite", g.favorite)
+                put("system", g.systemId)
+                g.cover?.let { put("cover", it) }
             })
         }
         file.writeText(arr.toString())

@@ -1,0 +1,204 @@
+package cat.kirito.retronin.ui.home
+
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.VideogameAsset
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import cat.kirito.retronin.data.LibraryRepository
+import cat.kirito.retronin.data.SettingsRepository
+import cat.kirito.retronin.systems.GameSystem
+import cat.kirito.retronin.ui.components.CoverCard
+import cat.kirito.retronin.ui.components.coverWidth
+import cat.kirito.retronin.ui.components.SectionHeader
+import cat.kirito.retronin.ui.theme.Cyan
+import cat.kirito.retronin.ui.theme.Pink
+import kotlinx.coroutines.launch
+
+/** Llançador de selecció de carpeta compartit per Inici i Ajustos. */
+@Composable
+fun rememberFolderPicker(): () -> Unit {
+    val context = LocalContext.current
+    val library = remember { LibraryRepository.get(context) }
+    val settings = remember { SettingsRepository.get(context) }
+    val scope = rememberCoroutineScope()
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            settings.update { it.copy(romFolderUri = uri.toString()) }
+            scope.launch { library.scan(uri) }
+        }
+    }
+    return { launcher.launch(null) }
+}
+
+@Composable
+fun HomeScreen(onOpenGame: (String) -> Unit, onOpenLibrary: () -> Unit) {
+    val context = LocalContext.current
+    val library = remember { LibraryRepository.get(context) }
+    val settingsRepo = remember { SettingsRepository.get(context) }
+    val games by library.games.collectAsState()
+    val scanning by library.scanning.collectAsState()
+    val settings by settingsRepo.settings.collectAsState()
+    val pickFolder = rememberFolderPicker()
+
+    LaunchedEffect(settings.romFolderUri) {
+        settings.romFolderUri?.let { runCatching { library.scan(Uri.parse(it)) } }
+    }
+
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        // Capçalera
+        Row(
+            Modifier.fillMaxWidth().padding(start = 24.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(Modifier.weight(1f)) {
+                Text("Retro", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
+                Text("Nin", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, color = Pink)
+            }
+            Box(
+                Modifier
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(16.dp))
+                    .clickable(onClick = pickFolder),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Default.CreateNewFolder, "Triar carpeta", tint = MaterialTheme.colorScheme.primary) }
+        }
+        if (scanning) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 24.dp))
+
+        if (games.isEmpty()) {
+            EmptyHome(hasFolder = settings.romFolderUri != null, scanning = scanning, onPick = pickFolder)
+            return@Column
+        }
+
+        val recent = games.filter { it.lastPlayed > 0 }.sortedByDescending { it.lastPlayed }.take(12)
+        LazyColumn(contentPadding = PaddingValues(bottom = 120.dp)) {
+            if (recent.isNotEmpty()) {
+                item {
+                    Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
+                        SectionHeader(Icons.Default.SportsEsports, "Jocs recents")
+                    }
+                    GameRow(recent.map { it.id }, onOpenGame)
+                }
+            }
+            GameSystem.entries.forEach { system ->
+                val ofSystem = games.filter { it.system == system }
+                if (ofSystem.isNotEmpty()) item {
+                    Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
+                        SectionHeader(Icons.Default.VideogameAsset, system.displayName) {
+                            Box(
+                                Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(12.dp))
+                                    .clickable(onClick = onOpenLibrary),
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Veure tots", tint = MaterialTheme.colorScheme.primary) }
+                        }
+                    }
+                    GameRow(ofSystem.map { it.id }, onOpenGame)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GameRow(ids: List<String>, onOpenGame: (String) -> Unit) {
+    val context = LocalContext.current
+    val library = remember { LibraryRepository.get(context) }
+    val games by library.games.collectAsState()
+    val settings by remember { SettingsRepository.get(context) }.settings.collectAsState()
+    val list = ids.mapNotNull { id -> games.firstOrNull { it.id == id } }
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        items(list, key = { it.id }) { g ->
+            CoverCard(
+                g, Modifier.width(coverWidth(settings.coverSize)), onClick = { onOpenGame(g.id) },
+                onLongClick = { library.toggleFavorite(g.id) }, showTitle = settings.showTitles,
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyHome(hasFolder: Boolean, scanning: Boolean, onPick: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .size(96.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF3A1D7A), Pink)))
+                .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(28.dp)),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Default.SportsEsports, null, Modifier.size(48.dp), tint = Color.White) }
+        Spacer(Modifier.height(20.dp))
+        Text(
+            when {
+                scanning -> "Buscant jocs…"
+                hasFolder -> "No hi ha jocs en aquesta carpeta"
+                else -> "Tria la carpeta dels teus jocs"
+            },
+            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Ara mateix: Nintendo DS (.nds). Aviat, més consoles.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(24.dp))
+        Button(onClick = onPick, enabled = !scanning) { Text("Triar carpeta") }
+    }
+}

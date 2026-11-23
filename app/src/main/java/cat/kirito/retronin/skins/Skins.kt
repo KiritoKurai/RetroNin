@@ -2,91 +2,168 @@ package cat.kirito.retronin.skins
 
 import androidx.compose.ui.graphics.Color
 
-enum class ButtonShape { CIRCLE, ROUNDED, DIAMOND_CUT }
-
-/**
- * Una "skin" defineix l'aspecte dels controls tàctils.
- * Totes són originals de RetroNin i totes estan disponibles gratis.
- */
-data class Skin(
-    val id: String,
-    val name: String,
-    val shape: ButtonShape,
-    val face: Color,             // color base dels botons
-    val facePressed: Color,
-    val outline: Color,
-    val label: Color,
-    val abxy: List<Color>,       // A, B, X, Y (accent de cada lletra)
-    val dpad: Color,
-    val dpadArrow: Color,
-    val glow: Color? = null,     // halo en prémer (null = sense)
-    val outlineWidth: Float = 2f,
-    val previewBackground: Color = Color(0xFF15161D),
-)
-
+/** Catàleg de skins originals de RetroNin. Totes gratuïtes. */
 object Skins {
-    val all = listOf(
-        Skin(
-            id = "neo", name = "Neó",
-            shape = ButtonShape.CIRCLE,
-            face = Color(0x33FFFFFF), facePressed = Color(0x8C2DE2E6),
-            outline = Color(0xFF2DE2E6), label = Color.White,
-            abxy = listOf(Color(0xFFFF3D6E), Color(0xFFFFC93D), Color(0xFF2DE2E6), Color(0xFF7CFF6B)),
-            dpad = Color(0x33FFFFFF), dpadArrow = Color(0xFF2DE2E6),
-            glow = Color(0xFF2DE2E6),
-            previewBackground = Color(0xFF0B0C18),
+    val all: List<ConsoleSkin> = listOf(
+        ConsoleSkin(
+            id = "porcellana", name = "Porcellana", category = SkinCategory.CLASSIC,
+            bodyTop = Color(0xFFF4F4F6), bodyBottom = Color(0xFFDCDCE2), sheen = 0.35f,
+            edgeHighlight = Color(0x66FFFFFF),
+            bezel = Color(0xFF16171B), bezelEdge = Color(0x33000000), led = Color(0xFF41E07A),
+            buttonKind = ButtonKind.CONVEX, buttonFace = Color(0xFFF7F7F9), buttonLabel = Color(0xFF9A9AA4),
+            dpadKind = DPadKind.CROSS_3D, dpadColor = Color(0xFFF2F2F5), dpadMark = Color(0xFFB4B4BD),
+            logoColor = Color(0x33000000), speakerGrill = true,
         ),
-        Skin(
-            id = "sakura", name = "Sakura",
-            shape = ButtonShape.CIRCLE,
-            face = Color(0x55FFE3EC), facePressed = Color(0xCCFF9DBB),
-            outline = Color(0xFFFFB3C9), label = Color(0xFF6B2340),
-            abxy = listOf(Color(0xFFE8457A), Color(0xFFF08FB0), Color(0xFFB86FD9), Color(0xFF8FC9A8)),
-            dpad = Color(0x55FFE3EC), dpadArrow = Color(0xFFE8457A),
-            glow = Color(0xFFFFB3C9),
-            previewBackground = Color(0xFF2A1720),
+        ConsoleSkin(
+            id = "grafit", name = "Grafit", category = SkinCategory.MATTE,
+            bodyTop = Color(0xFF26272C), bodyBottom = Color(0xFF111215),
+            pattern = Pattern.CARBON, patternColor = Color(0x14FFFFFF), sheen = 0.08f,
+            bezel = Color(0xFF060607), bezelEdge = Color(0x55C9A75A), led = Color(0xFFE0B54A),
+            buttonKind = ButtonKind.CONVEX, buttonFace = Color(0xFF2E3036), buttonLabel = Color(0xFFD6B25E),
+            dpadKind = DPadKind.CROSS_3D, dpadColor = Color(0xFF2B2D33), dpadMark = Color(0xFFD6B25E),
+            logoColor = Color(0x66D6B25E), speakerGrill = true,
         ),
-        Skin(
-            id = "grafit", name = "Grafit",
-            shape = ButtonShape.ROUNDED,
-            face = Color(0x66202228), facePressed = Color(0xCC3A3D47),
-            outline = Color(0xFF55596A), label = Color(0xFFE6E7EC),
-            abxy = listOf(Color(0xFFE6E7EC), Color(0xFFE6E7EC), Color(0xFFE6E7EC), Color(0xFFE6E7EC)),
-            dpad = Color(0x66202228), dpadArrow = Color(0xFFB8BBC7),
-            outlineWidth = 1.5f,
-            previewBackground = Color(0xFF101114),
+        ConsoleSkin(
+            id = "robi", name = "Robí", category = SkinCategory.CLEAR,
+            bodyTop = Color(0xFFE0243C), bodyBottom = Color(0xFF7A0716), bodyAlpha = 0.82f,
+            pattern = Pattern.CIRCUIT, patternColor = Color(0x55FFD27A), sheen = 0.25f,
+            bezel = Color(0xFF1A0306), bezelEdge = Color(0x66FF8A9A), led = Color(0xFFFFD27A),
+            buttonKind = ButtonKind.GLASS, buttonFace = Color(0xFFB0102A), buttonLabel = Color(0xFFFFE3E8),
+            dpadKind = DPadKind.CROSS_3D, dpadColor = Color(0xFF3A0A12), dpadMark = Color(0xFFFF8A9A),
+            glow = Color(0xFFFF5A72), logoColor = Color(0x88FFD2D9),
         ),
-        Skin(
-            id = "crema", name = "Crema",
-            shape = ButtonShape.CIRCLE,
-            face = Color(0xCCEDE6D6), facePressed = Color(0xFFCFC5AE),
-            outline = Color(0xFF8A8270), label = Color(0xFF3B372E),
-            abxy = listOf(Color(0xFFB5384B), Color(0xFFB5384B), Color(0xFF3F5C9A), Color(0xFF3F5C9A)),
-            dpad = Color(0xCC4A4740), dpadArrow = Color(0xFFEDE6D6),
-            outlineWidth = 1.5f,
-            previewBackground = Color(0xFF2B2924),
+        ConsoleSkin(
+            id = "ametista", name = "Ametista", category = SkinCategory.CLEAR,
+            bodyTop = Color(0xFF8B5CF6), bodyBottom = Color(0xFF3B1A85), bodyAlpha = 0.8f,
+            pattern = Pattern.CIRCUIT, patternColor = Color(0x5534F5C5), sheen = 0.3f,
+            bezel = Color(0xFF120A26), bezelEdge = Color(0x66C4B5FD), led = Color(0xFF34F5C5),
+            buttonKind = ButtonKind.GLASS, buttonFace = Color(0xFF6D3FE0), buttonLabel = Color(0xFFEDE7FF),
+            dpadKind = DPadKind.CROSS_3D, dpadColor = Color(0xFF2A1560), dpadMark = Color(0xFFC4B5FD),
+            glow = Color(0xFFA78BFA), logoColor = Color(0x88EDE7FF),
         ),
-        Skin(
-            id = "glac", name = "Glaç",
-            shape = ButtonShape.DIAMOND_CUT,
-            face = Color(0x1AFFFFFF), facePressed = Color(0x4DFFFFFF),
-            outline = Color(0x80FFFFFF), label = Color(0xCCFFFFFF),
-            abxy = listOf(Color(0xCCFFFFFF), Color(0xCCFFFFFF), Color(0xCCFFFFFF), Color(0xCCFFFFFF)),
-            dpad = Color(0x1AFFFFFF), dpadArrow = Color(0xCCFFFFFF),
-            glow = Color.White, outlineWidth = 1f,
-            previewBackground = Color(0xFF1A2A3A),
+        ConsoleSkin(
+            id = "glacera", name = "Glacera", category = SkinCategory.CLEAR,
+            bodyTop = Color(0xFFDDF3FF), bodyBottom = Color(0xFF8CC8EA), bodyAlpha = 0.9f,
+            pattern = Pattern.DOTS, patternColor = Color(0x22FFFFFF), sheen = 0.5f,
+            bezel = Color(0xFF0E2233), bezelEdge = Color(0x88FFFFFF), led = Color(0xFF7FD8FF),
+            buttonKind = ButtonKind.GLASS, buttonFace = Color(0xFFBFE6FA), buttonLabel = Color(0xFF2B5F80),
+            dpadKind = DPadKind.CROSS_3D, dpadColor = Color(0xFFCDEBFA), dpadMark = Color(0xFF5E9EC4),
+            glow = Color.White, logoColor = Color(0x552B5F80),
         ),
-        Skin(
-            id = "kitsune", name = "Kitsune",
-            shape = ButtonShape.ROUNDED,
-            face = Color(0x55331A0A), facePressed = Color(0xCCFF7A1A),
-            outline = Color(0xFFFF7A1A), label = Color(0xFFFFE9D6),
-            abxy = listOf(Color(0xFFFF7A1A), Color(0xFFFFB061), Color(0xFFFFD9A8), Color(0xFFFFE9D6)),
-            dpad = Color(0x55331A0A), dpadArrow = Color(0xFFFF7A1A),
-            glow = Color(0xFFFF7A1A),
-            previewBackground = Color(0xFF1C0F08),
+        ConsoleSkin(
+            id = "minimal", name = "Minimal", category = SkinCategory.MINIMAL,
+            bodyTop = Color(0xFF000000), bodyBottom = Color(0xFF000000),
+            bezel = Color(0xFF000000), bezelEdge = Color.Transparent, bezelRadiusDp = 6f, bezelPaddingDp = 0f,
+            buttonKind = ButtonKind.OUTLINE, buttonFace = Color(0x66FFFFFF), buttonLabel = Color(0x88FFFFFF),
+            dpadKind = DPadKind.CROSS_OUTLINE, dpadColor = Color(0x66FFFFFF), dpadMark = Color(0x88FFFFFF),
+            logo = null, edgeHighlight = Color.Transparent,
+        ),
+        ConsoleSkin(
+            id = "simple", name = "Simple", category = SkinCategory.MINIMAL,
+            bodyTop = Color(0xFF1B1D24), bodyBottom = Color(0xFF121318),
+            bezel = Color(0xFF07080A), bezelEdge = Color(0x22FFFFFF), bezelRadiusDp = 12f,
+            buttonKind = ButtonKind.FLAT, buttonFace = Color(0xFF2A2D37), buttonLabel = Color(0xFFC9CCD8),
+            dpadKind = DPadKind.CROSS_FLAT, dpadColor = Color(0xFF2A2D37), dpadMark = Color(0xFF6B7080),
+            logoColor = Color(0x33FFFFFF),
+        ),
+        ConsoleSkin(
+            id = "crema89", name = "Crema '89", category = SkinCategory.RETRO,
+            bodyTop = Color(0xFFE4DECF), bodyBottom = Color(0xFFCFC7B2), sheen = 0.12f,
+            pattern = Pattern.BRUSHED, patternColor = Color(0x0D000000),
+            bezel = Color(0xFF5C5E6E), bezelEdge = Color(0x22000000), bezelRadiusDp = 10f, bezelPaddingDp = 14f,
+            led = Color(0xFFE8343E),
+            buttonKind = ButtonKind.CONVEX, buttonFace = Color(0xFFA8234A), buttonLabel = Color(0xFF3C3A50),
+            abxy = listOf(Color(0xFFA8234A), Color(0xFFA8234A), Color(0xFF3C3A50), Color(0xFF3C3A50)),
+            dpadKind = DPadKind.CROSS_3D, dpadColor = Color(0xFF2E2F36), dpadMark = Color(0xFF55565F),
+            logoColor = Color(0xFF3C3A8C), speakerGrill = true,
+        ),
+        ConsoleSkin(
+            id = "seigaiha", name = "Seigaiha", category = SkinCategory.JAPAN,
+            bodyTop = Color(0xFF1C2B5A), bodyBottom = Color(0xFF0E1735),
+            pattern = Pattern.WAVES, patternColor = Color(0x2EE9E3D3),
+            bezel = Color(0xFF070B18), bezelEdge = Color(0x44E9E3D3),
+            buttonKind = ButtonKind.FLAT, buttonFace = Color(0xFFE9E3D3), buttonLabel = Color(0xFF1C2B5A),
+            dpadKind = DPadKind.CROSS_FLAT, dpadColor = Color(0xFFE9E3D3), dpadMark = Color(0xFF1C2B5A),
+            logo = "忍 RETRONIN", logoColor = Color(0x88E9E3D3), seal = Color(0xFFD7263D),
+        ),
+        ConsoleSkin(
+            id = "sakura", name = "Sakura", category = SkinCategory.JAPAN,
+            bodyTop = Color(0xFFFFE4EC), bodyBottom = Color(0xFFF8BBD0), sheen = 0.3f,
+            pattern = Pattern.PETALS, patternColor = Color(0x55FF8FB1),
+            bezel = Color(0xFF3A1B28), bezelEdge = Color(0x33FFFFFF), led = Color(0xFFFF4F8B),
+            buttonKind = ButtonKind.CONVEX, buttonFace = Color(0xFFFFF3F7), buttonLabel = Color(0xFFE0557F),
+            dpadKind = DPadKind.CROSS_3D, dpadColor = Color(0xFFFFF0F5), dpadMark = Color(0xFFF2A1BC),
+            logo = "桜 RETRONIN", logoColor = Color(0x66B03A62),
+        ),
+        ConsoleSkin(
+            id = "sumi", name = "Sumi", category = SkinCategory.JAPAN,
+            bodyTop = Color(0xFFF1ECE1), bodyBottom = Color(0xFFE3DCCB),
+            pattern = Pattern.BRUSHED, patternColor = Color(0x10000000),
+            bezel = Color(0xFF141414), bezelEdge = Color(0x22000000), bezelRadiusDp = 4f,
+            buttonKind = ButtonKind.OUTLINE, buttonFace = Color(0xFF141414), buttonLabel = Color(0xFF141414),
+            dpadKind = DPadKind.CROSS_OUTLINE, dpadColor = Color(0xFF141414), dpadMark = Color(0xFF141414),
+            logo = "墨", logoColor = Color(0x99141414), seal = Color(0xFFC8102E), edgeHighlight = Color.Transparent,
+        ),
+        ConsoleSkin(
+            id = "synthwave", name = "Synthwave", category = SkinCategory.NEON,
+            bodyTop = Color(0xFF1A0B2E), bodyBottom = Color(0xFF2D0B3F),
+            pattern = Pattern.SYNTH_GRID, patternColor = Color(0x99FF2E97),
+            bezel = Color(0xFF07020D), bezelEdge = Color(0xFF00F0FF),
+            buttonKind = ButtonKind.NEON, buttonFace = Color(0xFF00F0FF), buttonLabel = Color(0xFF00F0FF),
+            abxy = listOf(Color(0xFFFF2E97), Color(0xFFFFE53B), Color(0xFF00F0FF), Color(0xFF7CFF6B)),
+            abxyLabelTint = true,
+            dpadKind = DPadKind.CROSS_NEON, dpadColor = Color(0xFFFF2E97), dpadMark = Color(0xFFFF2E97),
+            glow = Color(0xFF00F0FF), logoColor = Color(0xCCFF2E97), edgeHighlight = Color(0x5500F0FF),
+        ),
+        ConsoleSkin(
+            id = "galaxia", name = "Galàxia", category = SkinCategory.NEON,
+            bodyTop = Color(0xFF0B1030), bodyBottom = Color(0xFF02030C),
+            pattern = Pattern.STARS, patternColor = Color(0xCCFFFFFF), sheen = 0.06f,
+            bezel = Color(0xFF000000), bezelEdge = Color(0x557C8CFF), led = Color(0xFF7C8CFF),
+            buttonKind = ButtonKind.GLASS, buttonFace = Color(0xFF1E2560), buttonLabel = Color(0xFFBFC8FF),
+            dpadKind = DPadKind.CROSS_3D, dpadColor = Color(0xFF161B45), dpadMark = Color(0xFF7C8CFF),
+            glow = Color(0xFF7C8CFF), logoColor = Color(0x667C8CFF),
+        ),
+        ConsoleSkin(
+            id = "kitsune", name = "Kitsune", category = SkinCategory.JAPAN,
+            bodyTop = Color(0xFFFF7A1A), bodyBottom = Color(0xFFD9480F), sheen = 0.18f,
+            bezel = Color(0xFF1C0D04), bezelEdge = Color(0x33FFFFFF), led = Color.White,
+            buttonKind = ButtonKind.CONVEX, buttonFace = Color(0xFF231206), buttonLabel = Color(0xFFFFB36B),
+            dpadKind = DPadKind.CROSS_3D, dpadColor = Color(0xFF231206), dpadMark = Color(0xFFFF9F4A),
+            logo = "狐 RETRONIN", logoColor = Color(0x881C0D04),
+        ),
+        ConsoleSkin(
+            id = "bosc", name = "Bosc", category = SkinCategory.NATURE,
+            bodyTop = Color(0xFF8A5A34), bodyBottom = Color(0xFF5E3A1F),
+            pattern = Pattern.WOOD, patternColor = Color(0x30000000), sheen = 0.1f,
+            bezel = Color(0xFF1B120B), bezelEdge = Color(0x55E0B87A),
+            buttonKind = ButtonKind.CONVEX, buttonFace = Color(0xFFC9A15A), buttonLabel = Color(0xFF4A2E14),
+            dpadKind = DPadKind.CROSS_3D, dpadColor = Color(0xFFB88E48), dpadMark = Color(0xFF6E4A22),
+            logoColor = Color(0x66F3D9A8),
+        ),
+        ConsoleSkin(
+            id = "menta", name = "Menta", category = SkinCategory.NATURE,
+            bodyTop = Color(0xFFCFF5E4), bodyBottom = Color(0xFF9FE3C6), sheen = 0.3f,
+            pattern = Pattern.DOTS, patternColor = Color(0x1A0F5E44),
+            bezel = Color(0xFF123227), bezelEdge = Color(0x33FFFFFF), led = Color(0xFFFF7FA3),
+            buttonKind = ButtonKind.CONVEX, buttonFace = Color(0xFFF6FFFB), buttonLabel = Color(0xFF2E8C6A),
+            abxy = listOf(Color(0xFFFF9EB5), Color(0xFFFFD58A), Color(0xFF8FD3FF), Color(0xFFC3A6FF)),
+            dpadKind = DPadKind.CROSS_3D, dpadColor = Color(0xFFF6FFFB), dpadMark = Color(0xFF7CC8A9),
+            logoColor = Color(0x552E8C6A),
+        ),
+        ConsoleSkin(
+            id = "pixel", name = "Pixel", category = SkinCategory.RETRO,
+            bodyTop = Color(0xFF2A2F3A), bodyBottom = Color(0xFF1B1F27),
+            pattern = Pattern.PIXELS, patternColor = Color(0x26FFFFFF),
+            bezel = Color(0xFF0D0F14), bezelEdge = Color(0xFF9BE15D), bezelRadiusDp = 0f,
+            buttonKind = ButtonKind.FLAT, buttonFace = Color(0xFF9BE15D), buttonLabel = Color(0xFF1B1F27),
+            abxy = listOf(Color(0xFFFF5C5C), Color(0xFFFFD93D), Color(0xFF4DB8FF), Color(0xFF9BE15D)),
+            dpadKind = DPadKind.CROSS_FLAT, dpadColor = Color(0xFFE6E6E6), dpadMark = Color(0xFF1B1F27),
+            logoColor = Color(0xAA9BE15D),
         ),
     )
 
-    fun byId(id: String) = all.firstOrNull { it.id == id } ?: all.first()
+    const val DEFAULT_ID = "porcellana"
+
+    fun byId(id: String?) = all.firstOrNull { it.id == id } ?: all.first()
 }
