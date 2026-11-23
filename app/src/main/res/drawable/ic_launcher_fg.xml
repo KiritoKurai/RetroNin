@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dues pantalles apilades amb un "ninja" vermell: el logo de RetroNin -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- pantalla de dalt -->
+    <path android:fillColor="#FF2DE2E6"
+        android:pathData="M34,30 h40 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-40 a4,4 0 0 1 -4,-4 v-14 a4,4 0 0 1 4,-4z" />
+    <!-- pantalla de baix -->
+    <path android:fillColor="#FFFF3D6E"
+        android:pathData="M34,56 h40 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-40 a4,4 0 0 1 -4,-4 v-14 a4,4 0 0 1 4,-4z" />
+    <!-- franja "cinta ninja" -->
+    <path android:fillColor="#FF0E0F14" android:pathData="M30,38 h48 v5 h-48z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M44,39 h5 v3 h-5z M59,39 h5 v3 h-5z" />
+</vector>

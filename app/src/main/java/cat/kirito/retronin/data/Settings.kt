@@ -1,0 +1,69 @@
+package cat.kirito.retronin.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** Preferències globals de l'app. Totes funcionen sense cap pagament: tot és desbloquejat. */
+data class AppSettings(
+    val romFolderUri: String? = null,
+    val skinId: String = "neo",
+    val padOpacity: Float = 0.85f,
+    val haptics: Boolean = true,
+    val portraitScreens: String = "top-bottom",
+    val landscapeScreens: String = "top-bottom",
+    val autoSaveOnExit: Boolean = true,
+    val fastForwardSpeed: Int = 2,
+    val filter: String = "sharp", // sharp | smooth | lcd | upscale
+)
+
+class SettingsRepository private constructor(context: Context) {
+    private val prefs: SharedPreferences =
+        context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    private val _settings = MutableStateFlow(read())
+    val settings: StateFlow<AppSettings> = _settings.asStateFlow()
+
+    private fun read() = AppSettings(
+        romFolderUri = prefs.getString("romFolderUri", null),
+        skinId = prefs.getString("skinId", "neo")!!,
+        padOpacity = prefs.getFloat("padOpacity", 0.85f),
+        haptics = prefs.getBoolean("haptics", true),
+        portraitScreens = prefs.getString("portraitScreens", "top-bottom")!!,
+        landscapeScreens = prefs.getString("landscapeScreens", "top-bottom")!!,
+        autoSaveOnExit = prefs.getBoolean("autoSaveOnExit", true),
+        fastForwardSpeed = prefs.getInt("fastForwardSpeed", 2),
+        filter = prefs.getString("filter", "sharp")!!,
+    )
+
+    fun update(block: (AppSettings) -> AppSettings) {
+        val s = block(_settings.value)
+        prefs.edit()
+            .putString("romFolderUri", s.romFolderUri)
+            .putString("skinId", s.skinId)
+            .putFloat("padOpacity", s.padOpacity)
+            .putBoolean("haptics", s.haptics)
+            .putString("portraitScreens", s.portraitScreens)
+            .putString("landscapeScreens", s.landscapeScreens)
+            .putBoolean("autoSaveOnExit", s.autoSaveOnExit)
+            .putInt("fastForwardSpeed", s.fastForwardSpeed)
+            .putString("filter", s.filter)
+            .apply()
+        _settings.value = s
+    }
+
+    /** Distribucions de controls desades (JSON), una per orientació. */
+    fun loadPadLayout(key: String): String? = prefs.getString("pad_$key", null)
+    fun savePadLayout(key: String, json: String?) {
+        prefs.edit().apply { if (json == null) remove("pad_$key") else putString("pad_$key", json) }.apply()
+    }
+
+    companion object {
+        @Volatile private var instance: SettingsRepository? = null
+        fun get(context: Context) = instance ?: synchronized(this) {
+            instance ?: SettingsRepository(context.applicationContext).also { instance = it }
+        }
+    }
+}
