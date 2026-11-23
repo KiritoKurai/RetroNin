@@ -1,5 +1,7 @@
 package cat.kirito.retronin
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import cat.kirito.retronin.data.Game
@@ -30,8 +32,12 @@ class UiSnapshotTest {
     }
 
     private fun shot(name: String, route: String) {
-        LibraryRepository.get(paparazzi.context).replaceForPreview(fakeGames())
-        paparazzi.snapshot(name = name) { RetroNinTheme { AppRoot(startRoute = route) } }
+        val games = fakeGames()
+        paparazzi.snapshot(name = name) {
+            val ctx = LocalContext.current
+            remember { LibraryRepository.get(ctx).replaceForPreview(games); true }
+            RetroNinTheme { AppRoot(startRoute = route) }
+        }
     }
 
     @Test fun home() = shot("home", "home")
