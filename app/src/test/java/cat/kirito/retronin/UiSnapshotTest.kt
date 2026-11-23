@@ -11,6 +11,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.compose.ui.platform.LocalContext
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
@@ -62,7 +65,11 @@ class UiSnapshotTest {
                     }
                 }
             }
+            val vmOwner = remember {
+                object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() }
+            }
             CompositionLocalProvider(
+                LocalViewModelStoreOwner provides vmOwner,
                 LocalOnBackPressedDispatcherOwner provides backOwner,
                 LocalActivityResultRegistryOwner provides registryOwner,
             ) {
