@@ -159,7 +159,7 @@ class SkinPainter private constructor(context: Context) {
         val path = { grow: Float -> Path().apply { addCircle(cx, cy, r + grow, Path.Direction.CW) } }
         seat(cv, skin, path, r * 0.13f, d)
         solid(cv, skin, path, RectF(cx - r, cy - r, cx + r, cy + r), lt.toArgb(), dk.toArgb(), r * 0.12f, pressed, d)
-        engravedText(cv, label, cx, cy + if (pressed) r * 0.04f else 0f, r * 1.0f, skin.abxyLabel ?: skin.label, light, d)
+        engravedText(cv, label, cx, cy + if (pressed) r * 0.04f else 0f, r * 1.0f, skin.abxyLabel ?: skin.label, light, d, dk.toArgb())
     }
 
     /** L / R: pestanya lateral. */
@@ -170,7 +170,7 @@ class SkinPainter private constructor(context: Context) {
         }
         solid(cv, skin, path, RectF(0f, 0f, w, h), skin.faceLight.toArgb(), skin.faceDark.toArgb(), w * 0.14f, pressed, d)
         val lx = w / 2 + (if (left) w * 0.14f else -w * 0.14f)
-        engravedText(cv, label, lx, h / 2, w * 0.82f, skin.label, light, d)
+        engravedText(cv, label, lx, h / 2, w * 0.82f, skin.label, light, d, skin.faceDark.toArgb())
     }
 
     /** SELECT / START: botó petit amb el nom imprès al costat. MENÚ: engranatge. */
@@ -261,9 +261,6 @@ class SkinPainter private constructor(context: Context) {
             if (dirY > 0) cv.drawRect(off + a, off + 2 * a, off + 2 * a, off + 3 * a, fill)
             cv.restore()
         }
-        // concavitat central
-        fill.color = OPAQUE; fill.shader = RadialGradient(cx, cy, a * 0.5f, 0x0D000000, 0x00000000, Shader.TileMode.CLAMP)
-        cv.drawCircle(cx, cy, a * 0.5f, fill); fill.shader = null
 
         // ranures gravades
         val ml = a * 0.36f; val inset = a * 0.32f
@@ -351,7 +348,12 @@ class SkinPainter private constructor(context: Context) {
         // reflex especular
         val hx = box.left + box.width() * 0.35f; val hy = box.top + box.height() * 0.2f
         val hr = max(box.width(), box.height()) * 0.6f
-        fill.color = OPAQUE; fill.shader = RadialGradient(hx, hy, hr, if (pressed) 0x26FFFFFF else 0x8CFFFFFF.toInt(), 0x00FFFFFF, Shader.TileMode.CLAMP)
+        val spec = when {
+            pressed -> 0x26FFFFFF
+            luminance(dark) < 0.35f -> 0x33FFFFFF          // plàstic fosc: reflex més discret
+            else -> 0x8CFFFFFF.toInt()
+        }
+        fill.color = OPAQUE; fill.shader = RadialGradient(hx, hy, hr, spec, 0x00FFFFFF, Shader.TileMode.CLAMP)
         cv.drawRect(box, fill)
         fill.shader = null
         // halo de les translúcides en prémer
@@ -374,7 +376,7 @@ class SkinPainter private constructor(context: Context) {
         cv.drawPath(shape, stroke)
     }
 
-    private fun engravedText(cv: Canvas, label: String, x: Float, y: Float, size: Float, color: Color, tf: Typeface, d: Float) {
+    private fun engravedText(cv: Canvas, label: String, x: Float, y: Float, size: Float, color: Color, tf: Typeface, d: Float, face: Int) {
         text.typeface = tf
         text.textSize = size
         text.textAlign = Paint.Align.CENTER
@@ -382,8 +384,11 @@ class SkinPainter private constructor(context: Context) {
         val baseline = y - (fm.ascent + fm.descent) / 2
         val c = color.toArgb()
         // relleu gravat: una línia de llum (o d'ombra, si la lletra és clara) just a sota
-        text.color = if (luminance(c) < 0.6f) 0xCCFFFFFF.toInt() else 0x40000000
-        if (luminance(c) < 0.6f && luminance(c) < 0.25f) text.color = 0x22FFFFFF
+        text.color = when {
+            luminance(face) < 0.35f -> 0x10FFFFFF          // plàstic fosc: gairebé imperceptible
+            luminance(c) > luminance(face) -> 0x33000000    // lletra clara sobre color: ombra
+            else -> 0xCCFFFFFF.toInt()                      // plàstic clar: línia de llum
+        }
         cv.drawText(label, x, baseline + 1.1f * d, text)
         text.color = c
         cv.drawText(label, x, baseline, text)
