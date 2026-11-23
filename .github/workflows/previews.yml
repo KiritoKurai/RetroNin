@@ -1,0 +1,33 @@
+name: Skin previews
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/src/main/java/cat/kirito/retronin/skins/**", "app/src/main/java/cat/kirito/retronin/ui/game/**", "app/src/test/**", ".github/workflows/previews.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  previews:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Genera captures de les skins
+        run: gradle --no-daemon :app:recordPaparazziDebug
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: previews
+          name: Previsualitzacions de skins
+          prerelease: true
+          make_latest: false
+          body: "Captures generades automàticament del commit ${{ github.sha }}"
+          files: app/src/test/snapshots/images/*.png

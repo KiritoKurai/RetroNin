@@ -2,6 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("app.cash.paparazzi")
 }
 
 android {
@@ -61,4 +62,6 @@ dependencies {
 
     // Motor d'emulació (frontend libretro per a Android, GPL-3.0)
     implementation("com.github.Swordfish90:LibretroDroid:0.14.0")
+
+    testImplementation("junit:junit:4.13.2")
 }
