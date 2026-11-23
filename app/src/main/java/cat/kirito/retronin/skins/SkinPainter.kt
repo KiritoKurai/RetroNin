@@ -54,12 +54,12 @@ class SkinPainter private constructor(context: Context) {
             cv.drawRect(0f, 0f, w, h, fill)
             drawCircuit(cv, w, h, d, skin.circuit.toArgb())
         }
-        fill.shader = LinearGradient(0f, 0f, 0f, h, skin.bodyTop.toArgb(), skin.bodyBottom.toArgb(), Shader.TileMode.CLAMP)
+        fill.color = OPAQUE; fill.shader = LinearGradient(0f, 0f, 0f, h, skin.bodyTop.toArgb(), skin.bodyBottom.toArgb(), Shader.TileMode.CLAMP)
         cv.drawRect(0f, 0f, w, h, fill)
         fill.shader = null
         drawPattern(cv, skin, w, h, d)
         if (skin.glass) {
-            fill.shader = LinearGradient(
+            fill.color = OPAQUE; fill.shader = LinearGradient(
                 0f, 0f, w, h,
                 intArrayOf(0x38FFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x14FFFFFF), floatArrayOf(0f, 0.4f, 0.7f, 1f),
                 Shader.TileMode.CLAMP,
@@ -74,7 +74,7 @@ class SkinPainter private constructor(context: Context) {
         fill.setShadowLayer(10 * d, 0f, 2 * d, 0x59000000)
         cv.drawPath(housing, fill)
         fill.clearShadowLayer()
-        fill.shader = LinearGradient(0f, 0f, 0f, s.top + s.height * 0.3f, 0x12FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
+        fill.color = OPAQUE; fill.shader = LinearGradient(0f, 0f, 0f, s.top + s.height * 0.3f, 0x12FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
         cv.drawPath(housing, fill)
         fill.shader = null
         stroke.color = skin.rim.toArgb(); stroke.strokeWidth = 1.2f * d
@@ -207,7 +207,7 @@ class SkinPainter private constructor(context: Context) {
         val r = size * 0.4f
         val cx = size / 2; val cy = size / 2
         if (active) {
-            fill.shader = RadialGradient(cx, cy, r * 1.6f, (accent and 0x00FFFFFF) or 0x66000000, accent and 0x00FFFFFF, Shader.TileMode.CLAMP)
+            fill.color = OPAQUE; fill.shader = RadialGradient(cx, cy, r * 1.6f, (accent and 0x00FFFFFF) or 0x66000000, accent and 0x00FFFFFF, Shader.TileMode.CLAMP)
             cv.drawCircle(cx, cy, r * 1.6f, fill); fill.shader = null
         }
         fill.color = if (pressed) 0x33FFFFFF else 0x14FFFFFF
@@ -249,7 +249,7 @@ class SkinPainter private constructor(context: Context) {
             cv.restore()
         }
         // concavitat central
-        fill.shader = RadialGradient(cx, cy, a * 0.5f, 0x12000000, 0x00000000, Shader.TileMode.CLAMP)
+        fill.color = OPAQUE; fill.shader = RadialGradient(cx, cy, a * 0.5f, 0x0D000000, 0x00000000, Shader.TileMode.CLAMP)
         cv.drawCircle(cx, cy, a * 0.5f, fill); fill.shader = null
 
         // ranures gravades
@@ -327,7 +327,7 @@ class SkinPainter private constructor(context: Context) {
         cv.save(); cv.translate(0f, dd * 0.5f); fill.color = shade(dark, -0.10f); cv.drawPath(shape, fill); cv.restore()
 
         // cara superior
-        fill.shader = LinearGradient(
+        fill.color = OPAQUE; fill.shader = LinearGradient(
             0f, box.top, 0f, box.bottom,
             if (pressed) dark else light, if (pressed) shade(dark, -0.04f) else dark, Shader.TileMode.CLAMP,
         )
@@ -338,18 +338,18 @@ class SkinPainter private constructor(context: Context) {
         // reflex especular
         val hx = box.left + box.width() * 0.35f; val hy = box.top + box.height() * 0.2f
         val hr = max(box.width(), box.height()) * 0.6f
-        fill.shader = RadialGradient(hx, hy, hr, if (pressed) 0x26FFFFFF else 0x8CFFFFFF.toInt(), 0x00FFFFFF, Shader.TileMode.CLAMP)
+        fill.color = OPAQUE; fill.shader = RadialGradient(hx, hy, hr, if (pressed) 0x26FFFFFF else 0x8CFFFFFF.toInt(), 0x00FFFFFF, Shader.TileMode.CLAMP)
         cv.drawRect(box, fill)
         fill.shader = null
         // halo de les translúcides en prémer
         if (pressed && skin.glow != null) {
             val gc = skin.glow.toArgb()
-            fill.shader = RadialGradient(box.centerX(), box.centerY(), hr, (gc and 0x00FFFFFF) or 0x59000000, gc and 0x00FFFFFF, Shader.TileMode.CLAMP)
+            fill.color = OPAQUE; fill.shader = RadialGradient(box.centerX(), box.centerY(), hr, (gc and 0x00FFFFFF) or 0x59000000, gc and 0x00FFFFFF, Shader.TileMode.CLAMP)
             cv.drawRect(box, fill); fill.shader = null
         }
         // bisell: llum a dalt, ombra a baix
         stroke.strokeWidth = 2.4f * d
-        stroke.shader = LinearGradient(
+        stroke.color = OPAQUE; stroke.shader = LinearGradient(
             0f, box.top, 0f, box.bottom,
             intArrayOf(0xE6FFFFFF.toInt(), 0x00FFFFFF, 0x1A000000), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP,
         )
@@ -480,6 +480,9 @@ class SkinPainter private constructor(context: Context) {
     }
 
     companion object {
+        /** Amb un shader, Android multiplica per l'alfa del color: cal que sigui opac. */
+        private const val OPAQUE = 0xFF000000.toInt()
+
         @Volatile private var instance: SkinPainter? = null
         fun get(context: Context) = instance ?: synchronized(this) {
             instance ?: SkinPainter(context.applicationContext).also { instance = it }
