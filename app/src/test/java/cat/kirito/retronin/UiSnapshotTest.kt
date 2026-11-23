@@ -1,6 +1,16 @@
 package cat.kirito.retronin
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.OnBackPressedDispatcherOwner
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.core.app.ActivityOptionsCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalContext
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
@@ -36,7 +46,28 @@ class UiSnapshotTest {
         paparazzi.snapshot(name = name) {
             val ctx = LocalContext.current
             remember { LibraryRepository.get(ctx).replaceForPreview(games); true }
-            RetroNinTheme { AppRoot(startRoute = route) }
+            val lifecycle = LocalLifecycleOwner.current
+            val backOwner = remember {
+                object : OnBackPressedDispatcherOwner {
+                    override val lifecycle get() = lifecycle.lifecycle
+                    override val onBackPressedDispatcher = OnBackPressedDispatcher()
+                }
+            }
+            val registryOwner = remember {
+                object : ActivityResultRegistryOwner {
+                    override val activityResultRegistry = object : ActivityResultRegistry() {
+                        override fun <I, O> onLaunch(
+                            requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?,
+                        ) = Unit
+                    }
+                }
+            }
+            CompositionLocalProvider(
+                LocalOnBackPressedDispatcherOwner provides backOwner,
+                LocalActivityResultRegistryOwner provides registryOwner,
+            ) {
+                RetroNinTheme { AppRoot(startRoute = route) }
+            }
         }
     }
 
