@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,9 +27,17 @@ jobs:
       - name: Compila l'APK
         run: gradle --no-daemon assembleDebug assembleRelease
 
-      - uses: actions/upload-artifact@v4
+      # Publica l'APK com a release "latest" (no ocupa la quota d'artefactes d'Actions)
+      - name: Prepara l'APK
+        if: github.event_name != 'pull_request'
+        run: cp app/build/outputs/apk/release/app-release.apk RetroNin.apk
+
+      - uses: softprops/action-gh-release@v2
+        if: github.event_name != 'pull_request'
         with:
-          name: RetroNin-apk
-          path: |
-            app/build/outputs/apk/debug/*.apk
-            app/build/outputs/apk/release/*.apk
+          tag_name: latest
+          name: RetroNin (última versió)
+          prerelease: true
+          make_latest: true
+          body: "Build automàtic del commit ${{ github.sha }}"
+          files: RetroNin.apk

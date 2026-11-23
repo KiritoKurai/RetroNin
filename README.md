@@ -14,7 +14,7 @@ Emulador de Nintendo DS per a Android, modern, personalitzable i **sense pagamen
 
 ## Compilar
 
-Cada push a `main` compila l'APK amb GitHub Actions → pestanya **Actions** → últim build → artefacte `RetroNin-apk`.
+Cada push a `main` compila l'APK amb GitHub Actions i publica `RetroNin.apk` a la release **latest** (pestanya Releases).
 
 En local: obre el projecte amb Android Studio (JDK 17) i executa `assembleDebug`. Només arm64-v8a.
 
