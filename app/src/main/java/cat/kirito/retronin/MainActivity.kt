@@ -61,13 +61,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent {
-            RetroNinTheme {
+        setContent { RetroNinTheme { AppRoot() } }
+    }
+}
+
+/** Arrel de la interfície (també es fa servir a les captures automàtiques). */
+@Composable
+fun AppRoot(startRoute: String = "home") {
                 val nav = rememberNavController()
                 val entry by nav.currentBackStackEntryAsState()
                 val route = entry?.destination?.route
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                    NavHost(nav, startDestination = "home") {
+                    NavHost(nav, startDestination = startRoute) {
                         composable("home") {
                             HomeScreen(
                                 onOpenGame = { nav.navigate("game/$it") },
@@ -90,9 +95,6 @@ class MainActivity : ComponentActivity() {
                         BottomBar(route) { nav.goTab(it) }
                     }
                 }
-            }
-        }
-    }
 }
 
 private fun NavHostController.goTab(route: String) = navigate(route) {

@@ -3,7 +3,7 @@ name: Skin previews
 on:
   push:
     branches: [main]
-    paths: ["app/src/main/java/cat/kirito/retronin/skins/**", "app/src/main/java/cat/kirito/retronin/ui/game/**", "app/src/test/**", ".github/workflows/previews.yml"]
+    paths: ["app/src/**", ".github/workflows/previews.yml"]
   workflow_dispatch:
 
 permissions:

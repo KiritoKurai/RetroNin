@@ -124,7 +124,7 @@ class SkinPainter private constructor(context: Context) {
         val selW = sel.control.baseSizeDp * sel.scale * d
         val stW = st.control.baseSizeDp * st.scale * d
         val y1 = sel.y * g.height; val y2 = st.y * g.height
-        if (abs(y1 - y2) > selW * 0.4f || st.x <= sel.x) return
+        if (abs(y1 - y2) > selW * 0.4f || st.x <= sel.x || st.x - sel.x > 0.5f) return
         val left = sel.x * g.width - selW * 0.75f
         val right = st.x * g.width + stW * 0.75f
         val gh = max(selW, stW) * 1.34f
@@ -202,10 +202,23 @@ class SkinPainter private constructor(context: Context) {
         }
     }
 
-    /** Avançament ràpid: botó "fantasma" sobre el marc negre. */
-    fun drawFastButton(cv: Canvas, size: Float, d: Float, pressed: Boolean, active: Boolean, accent: Int) {
+    /** Avançament ràpid: botó "fantasma" sobre el marc negre, o botó petit sobre la carcassa. */
+    fun drawFastButton(cv: Canvas, skin: ConsoleSkin, size: Float, d: Float, pressed: Boolean, active: Boolean, accent: Int, onDark: Boolean) {
         val r = size * 0.4f
         val cx = size / 2; val cy = size / 2
+        if (!onDark) {
+            val rr = size * 0.44f
+            val path = { grow: Float -> Path().apply { addCircle(cx, cy, rr + grow, Path.Direction.CW) } }
+            seat(cv, skin, path, rr * 0.12f, d)
+            solid(cv, skin, path, RectF(cx - rr, cy - rr, cx + rr, cy + rr), skin.faceLight.toArgb(), skin.faceDark.toArgb(), rr * 0.14f, pressed || active, d)
+            fill.color = if (active) accent else skin.label.toArgb()
+            for (k in 0..1) {
+                val x0 = cx - rr * 0.36f + k * rr * 0.34f
+                val p = Path().apply { moveTo(x0, cy - rr * 0.26f); lineTo(x0 + rr * 0.34f, cy); lineTo(x0, cy + rr * 0.26f); close() }
+                cv.drawPath(p, fill)
+            }
+            return
+        }
         if (active) {
             fill.color = OPAQUE; fill.shader = RadialGradient(cx, cy, r * 1.6f, (accent and 0x00FFFFFF) or 0x66000000, accent and 0x00FFFFFF, Shader.TileMode.CLAMP)
             cv.drawCircle(cx, cy, r * 1.6f, fill); fill.shader = null

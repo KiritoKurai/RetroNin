@@ -51,7 +51,7 @@ fun SkinMockup(skin: ConsoleSkin, modifier: Modifier = Modifier, landscape: Bool
                 ConsoleBody(skin, geometry, layout)
                 GamePadOverlay(
                     layout = layout, skin = skin, opacity = 1f, haptics = false,
-                    fastForwardOn = false, listener = null,
+                    fastForwardOn = false, listener = null, geometry = geometry,
                 )
             }
         }

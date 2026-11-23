@@ -188,6 +188,7 @@ class GameActivity : ComponentActivity() {
                         haptics = s.haptics,
                         fastForwardOn = fastForward,
                         listener = padListener,
+                        geometry = g,
                         editMode = editing,
                         selected = selectedControl,
                         onSelect = { selectedControl = it },

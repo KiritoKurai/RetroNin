@@ -39,14 +39,20 @@ data class Game(
 }
 
 class LibraryRepository private constructor(private val context: Context) {
-    private val file = File(context.filesDir, "library.json")
-    private val iconsDir = File(context.filesDir, "icons").apply { mkdirs() }
+    private val baseDir: File by lazy {
+        runCatching { context.filesDir }.getOrNull() ?: File(System.getProperty("java.io.tmpdir") ?: "/tmp")
+    }
+    private val file by lazy { File(baseDir, "library.json") }
+    private val iconsDir by lazy { File(baseDir, "icons").apply { mkdirs() } }
 
     private val _games = MutableStateFlow(load())
     val games: StateFlow<List<Game>> = _games.asStateFlow()
 
     private val _scanning = MutableStateFlow(false)
     val scanning: StateFlow<Boolean> = _scanning.asStateFlow()
+
+    /** Només per a previsualitzacions i proves: substitueix la llista sense desar-la. */
+    fun replaceForPreview(list: List<Game>) { _games.value = list }
 
     fun find(id: String) = _games.value.firstOrNull { it.id == id }
 

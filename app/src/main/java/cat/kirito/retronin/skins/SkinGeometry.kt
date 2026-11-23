@@ -26,6 +26,10 @@ data class SkinGeometry(
             screen.left / width, screen.top / height, screen.right / width, screen.bottom / height,
         )
 
+    /** Cert si el punt (px) cau sobre el marc negre (per triar l'estil del botó d'avançar). */
+    fun isOnHousing(x: Float, y: Float): Boolean =
+        if (portrait) y < screen.top + screen.height / 2 else x > screen.left - pad && x < screen.right + pad
+
     fun defaultLayout(): PadLayout = if (portrait) portraitLayout() else landscapeLayout()
 
     /** Crea un element amb la mida desitjada en px (amplada). */
@@ -37,22 +41,22 @@ data class SkinGeometry(
         val regionTop = screen.bottom + pad
         val regionH = height - regionTop
         val cy = regionTop + regionH * 0.43f
-        val d = w * 0.135f                 // distància del rombe ABXY
-        val btn = w * 0.158f               // diàmetre (amb marge per a l'ombra)
-        val acx = w * 0.745f
+        val d = w * 0.128f                 // distància del rombe ABXY
+        val btn = w * 0.152f               // diàmetre (amb marge per a l'ombra)
+        val acx = w * 0.735f
         val gy = height - regionH * 0.1f   // fila de SELECT / START
         val gw = w * 0.36f
         val tabW = w * 0.085f
         val tabY = screen.top + screen.height * 0.62f + tabW * 3.1f / 2
         return PadLayout(
             listOf(
-                item(PadControl.DPAD, w * 0.245f, cy, w * 0.40f),
+                item(PadControl.DPAD, w * 0.255f, cy, w * 0.385f),
                 item(PadControl.X, acx, cy - d, btn),
                 item(PadControl.Y, acx - d, cy, btn),
                 item(PadControl.A, acx + d, cy, btn),
                 item(PadControl.B, acx, cy + d, btn),
-                item(PadControl.L, -w * 0.03f + tabW / 2, tabY, tabW),
-                item(PadControl.R, w + w * 0.03f - tabW / 2, tabY, tabW),
+                item(PadControl.L, -w * 0.016f + tabW / 2, tabY, tabW),
+                item(PadControl.R, w + w * 0.016f - tabW / 2, tabY, tabW),
                 item(PadControl.SELECT, w / 2 - gw * 0.33f, gy, w * 0.082f),
                 item(PadControl.MENU, w / 2, gy, w * 0.094f),
                 item(PadControl.START, w / 2 + gw * 0.33f, gy, w * 0.082f),
@@ -77,8 +81,8 @@ data class SkinGeometry(
                 item(PadControl.Y, rx - d, cy, btn),
                 item(PadControl.A, rx + d, cy, btn),
                 item(PadControl.B, rx, cy + d, btn),
-                item(PadControl.L, -tabW * 0.35f + tabW / 2, h * 0.2f, tabW),
-                item(PadControl.R, width + tabW * 0.35f - tabW / 2, h * 0.2f, tabW),
+                item(PadControl.L, -tabW * 0.2f + tabW / 2, h * 0.2f, tabW),
+                item(PadControl.R, width + tabW * 0.2f - tabW / 2, h * 0.2f, tabW),
                 item(PadControl.SELECT, lx - side * 0.12f, h * 0.91f, btn * 0.55f),
                 item(PadControl.MENU, lx + side * 0.12f, h * 0.91f, btn * 0.62f),
                 item(PadControl.FAST, rx - side * 0.12f, h * 0.91f, btn * 0.6f),
