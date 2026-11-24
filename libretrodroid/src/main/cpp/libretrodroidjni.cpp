@@ -618,3 +618,11 @@ extern "C" JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid
 ) {
     libretrodroid::gSplitHybrid.store(enabled);
 }
+
+// RetroNin: la imatge omple tot el viewport, sense ajustar a la proporció del nucli
+namespace libretrodroid { extern std::atomic<bool> gFillViewport; }
+extern "C" JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_setFillViewport(
+    JNIEnv* env, jclass obj, jboolean enabled
+) {
+    libretrodroid::gFillViewport.store(enabled);
+}

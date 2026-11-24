@@ -105,7 +105,8 @@ class SkinPainter private constructor(context: Context) {
         if (skin.panel != null) drawPanel(cv, skin, g)
 
         // Racó de carcassa al costat de la pantalla tàctil: reixeta d'altaveu integrada
-        g.deadZone?.let { drawCornerGrill(cv, skin, g, it) }
+        // (a "hybrid-top" aquest racó és per als botons X/Y/A/B)
+        if (g.mode != "hybrid-top") g.deadZone?.let { drawCornerGrill(cv, skin, g, it) }
 
         // 3) Canal de SELECT / START
         if (layout != null && skin.pillStyle == PillStyle.GROOVE) drawGroove(cv, skin, g, layout)

@@ -53,7 +53,8 @@ data class PadLayout(val items: List<PadItem>) {
     companion object {
         /** Clau on es desa la distribució personalitzada (una per orientació i disposició de pantalles). */
         fun storageKey(portrait: Boolean, screenLayout: String) =
-            "v5_" + (if (portrait) "portrait" else "landscape") + "_" + screenLayout
+            (if (!portrait && screenLayout == "hybrid-top") "v6_" else "v5_") +
+                (if (portrait) "portrait" else "landscape") + "_" + screenLayout
 
         fun fromJson(json: String?, fallback: PadLayout): PadLayout {
             if (json == null) return fallback

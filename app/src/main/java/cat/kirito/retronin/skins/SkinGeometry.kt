@@ -139,6 +139,7 @@ data class SkinGeometry(
         val tabY = h * 0.05f + tabW * 0.3f / 2
         val small = min(btn * 0.62f, side * 0.17f)
         val rowY = if (pills) h * 0.86f else h * 0.9f
+        if (mode == "hybrid-top") hybridLayout(pills, side, lx, rx, cy, tabW, tabY, small, rowY)?.let { return it }
         return PadLayout(
             listOf(
                 item(PadControl.DPAD, lx, cy, min(side * 0.74f, h * 0.44f)),
@@ -152,6 +153,52 @@ data class SkinGeometry(
                 item(PadControl.MENU, lx + side * 0.2f, rowY, small * 1.1f),
                 item(PadControl.FAST, rx - side * 0.2f, rowY, small * 1.1f),
                 item(PadControl.START, rx + side * 0.2f, rowY, small),
+            )
+        )
+    }
+
+    /**
+     * Híbrida amb la tàctil a dalt: X/Y/A/B grans al racó de sota la tàctil
+     * (i el lateral dret), on el polze hi arriba bé. RÀPID i START pugen sota R.
+     */
+    private fun hybridLayout(
+        pills: Boolean, side: Float, lx: Float, rx: Float, cy: Float,
+        tabW: Float, tabY: Float, small: Float, rowY: Float,
+    ): PadLayout? {
+        val big = bigScreen ?: return null
+        val touch = smallScreen ?: return null
+        val h = height
+        val margin = h * 0.03f
+        // zona lliure: de la vora de la pantalla gran fins a la dreta, sota la tàctil
+        val regionLeft = big.right + pad
+        val regionTop = touch.bottom + pad
+        val regionW = width - regionLeft
+        val regionH = h - regionTop
+        val dOld = min(side * 0.24f, h * 0.14f)
+        val d = min(min(regionW, regionH + h * 0.12f) * 0.88f / 3.2f, dOld * 1.6f)
+        if (d <= dOld * 1.05f) return null          // no hi guanyem res: disposició normal
+        val btn = d * 1.2f
+        // tan a la dreta i amunt com es pugui sense tocar la vora ni la pantalla
+        val cx = width - d - btn / 2 - margin
+        val cyB = max(h - d - btn / 2 - margin - d * 0.35f, regionTop + d * 0.55f)
+        // RÀPID i START: entre la pestanya R i el botó X
+        val tabBottom = tabY + tabW * 0.3f / 2
+        val xTop = cyB - d - btn / 2
+        val upY = (tabBottom + xTop) / 2
+        val dpad = min(side * 0.74f, h * 0.44f)
+        return PadLayout(
+            listOf(
+                item(PadControl.DPAD, lx, cy, dpad),
+                item(PadControl.X, cx, cyB - d, btn),
+                item(PadControl.Y, cx - d, cyB, btn),
+                item(PadControl.A, cx + d, cyB, btn),
+                item(PadControl.B, cx, cyB + d, btn),
+                item(PadControl.L, lx, tabY, tabW, aspect = 0.3f),
+                item(PadControl.R, rx, tabY, tabW, aspect = 0.3f),
+                item(PadControl.SELECT, lx - side * 0.2f, rowY, small),
+                item(PadControl.MENU, lx + side * 0.2f, rowY, small * 1.1f),
+                item(PadControl.FAST, rx - side * 0.2f, upY, small * 1.1f),
+                item(PadControl.START, rx + side * 0.2f, upY, small),
             )
         )
     }

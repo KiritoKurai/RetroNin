@@ -101,6 +101,8 @@ public class LibretroDroid {
     /** RetroNin: mostra la pantalla tàctil a dalt a la dreta en la disposició híbrida. */
     public static native void setSplitHybrid(boolean enabled);
 
+    public static native void setFillViewport(boolean enabled);
+
     public static native void onSurfaceCreated();
     public static native void onSurfaceChanged(int width, int height);
 

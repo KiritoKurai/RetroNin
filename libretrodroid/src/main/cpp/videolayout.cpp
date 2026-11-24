@@ -17,8 +17,12 @@
 
 #include "videolayout.h"
 #include "log.h"
+#include <atomic>
 
 namespace libretrodroid {
+
+// RetroNin: omple tot el viewport (l'app ja el calcula amb la proporció exacta del nucli)
+std::atomic<bool> gFillViewport { false };
 
 VideoLayout::VideoLayout(bool bottomLeftOrigin, float rotation, Rect viewportRect, unsigned int viewportAlignment) :
     bottomLeftOrigin(bottomLeftOrigin),
@@ -54,7 +58,9 @@ void VideoLayout::updateForegroundVertices() {
 
     float scaleX = viewportRect.getWidth();
     float scaleY = viewportRect.getHeight();
-    if (contentAspect > screenAspect) {
+    if (gFillViewport.load()) {
+        // sense franges: la imatge encaixa exactament amb el forat de la skin
+    } else if (contentAspect > screenAspect) {
         scaleY *= screenAspect / contentAspect;
     } else {
         scaleX *= contentAspect / screenAspect;

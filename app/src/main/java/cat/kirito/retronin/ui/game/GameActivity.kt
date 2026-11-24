@@ -235,6 +235,7 @@ class GameActivity : ComponentActivity() {
 
         // Disposició híbrida: la pantalla tàctil es dibuixa a dalt a la dreta
         com.swordfish.libretrodroid.LibretroDroid.setSplitHybrid(runningMode == "hybrid-top")
+        com.swordfish.libretrodroid.LibretroDroid.setFillViewport(true)
 
         val data = GLRetroViewData(this).apply {
             coreFilePath = MelonDs.CORE_LIB
