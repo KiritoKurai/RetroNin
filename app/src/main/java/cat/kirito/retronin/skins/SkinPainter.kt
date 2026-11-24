@@ -56,7 +56,9 @@ class SkinPainter private constructor(context: Context) {
             cv.drawRect(0f, 0f, w, h, fill)
             drawCircuit(cv, w, h, d, skin.circuit.toArgb())
         }
-        fill.color = OPAQUE; fill.shader = LinearGradient(0f, 0f, 0f, h, skin.bodyTop.toArgb(), skin.bodyBottom.toArgb(), Shader.TileMode.CLAMP)
+        fill.color = OPAQUE; fill.shader = skin.bodyColors?.let { cols ->
+            LinearGradient(0f, 0f, w, h, cols.map { it.toArgb() }.toIntArray(), null, Shader.TileMode.CLAMP)
+        } ?: LinearGradient(0f, 0f, 0f, h, skin.bodyTop.toArgb(), skin.bodyBottom.toArgb(), Shader.TileMode.CLAMP)
         cv.drawRect(0f, 0f, w, h, fill)
         fill.shader = null
         drawPattern(cv, skin, w, h, d)

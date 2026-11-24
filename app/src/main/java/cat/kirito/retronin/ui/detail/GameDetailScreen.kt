@@ -58,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -87,7 +88,6 @@ fun GameDetailScreen(gameId: String, onBack: () -> Unit) {
     val skinVersion by settingsRepo.gameSkinVersion.collectAsState()
     val selectedSkin = remember(skinVersion, gameId) { settingsRepo.gameSkin(gameId, game.system) }
     var category by remember { mutableStateOf<SkinCategory?>(null) }
-    var landscapePreview by remember { mutableStateOf(false) }
     var askResume by remember { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
     val saves = remember(game.saveName) { Saves(context, game.saveName) }
@@ -120,7 +120,7 @@ fun GameDetailScreen(gameId: String, onBack: () -> Unit) {
 
     Box(Modifier.fillMaxSize()) {
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(if (landscapePreview) 300.dp else 150.dp),
+            columns = GridCells.Adaptive(160.dp),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 120.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -151,11 +151,6 @@ fun GameDetailScreen(gameId: String, onBack: () -> Unit) {
                         Text("${Skins.all.size} skins", color = MaterialTheme.colorScheme.primary,
                             style = MaterialTheme.typography.bodyMedium)
                     }
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(!landscapePreview, { landscapePreview = false }, { Text("Vertical") })
-                        FilterChip(landscapePreview, { landscapePreview = true }, { Text("Horitzontal") })
-                    }
                     Spacer(Modifier.height(6.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         item { FilterChip(category == null, { category = null }, { Text("Totes") }) }
@@ -167,7 +162,7 @@ fun GameDetailScreen(gameId: String, onBack: () -> Unit) {
             }
 
             items(skins, key = { it.id }) { skin ->
-                SkinCard(skin, selected = skin.id == selectedSkin, landscape = landscapePreview, system = game.system) {
+                SkinCard(skin, selected = skin.id == selectedSkin, system = game.system) {
                     settingsRepo.setGameSkin(game.id, skin.id)
                 }
             }
@@ -277,7 +272,7 @@ private fun RoundIcon(onClick: () -> Unit, content: @Composable () -> Unit) {
 /** Targeta d'una skin: el mòbil tal com es veurà en jugar. */
 @Composable
 private fun SkinCard(
-    skin: ConsoleSkin, selected: Boolean, landscape: Boolean,
+    skin: ConsoleSkin, selected: Boolean,
     system: cat.kirito.retronin.systems.GameSystem, onClick: () -> Unit,
 ) {
     val accent = MaterialTheme.colorScheme.primary
@@ -293,13 +288,26 @@ private fun SkinCard(
             .padding(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box {
-            SkinMockup(skin, Modifier.fillMaxWidth(if (landscape) 1f else 0.82f), landscape = landscape, system = system)
+        // El mòbil en vertical (darrere) i en horitzontal (davant, inclinat): les dues vistes alhora
+        Box(Modifier.fillMaxWidth().aspectRatio(0.9f)) {
+            SkinMockup(
+                skin, Modifier.align(Alignment.TopEnd).padding(end = 6.dp).fillMaxWidth(0.44f),
+                system = system,
+            )
+            Box(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth(0.86f)
+                    .graphicsLayer { rotationZ = -24f; translationY = -8f },
+            ) {
+                SkinMockup(skin, Modifier.fillMaxWidth(), landscape = true, system = system)
+            }
             if (selected) {
                 Box(
-                    Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8).dp).size(28.dp).clip(CircleShape).background(accent),
+                    Modifier.align(Alignment.TopStart).size(28.dp).clip(CircleShape)
+                        .background(cat.kirito.retronin.ui.theme.accentBrush()),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Default.Check, null, tint = Color.Black, modifier = Modifier.size(18.dp)) }
+                ) { Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
             }
         }
         Spacer(Modifier.height(10.dp))

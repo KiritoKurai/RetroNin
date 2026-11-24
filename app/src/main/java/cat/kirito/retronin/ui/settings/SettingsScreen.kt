@@ -85,11 +85,15 @@ fun SettingsScreen() {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Header("Aparença")
-            Text("Color principal")
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Color principal: ${cat.kirito.retronin.ui.theme.accentOf(s.accent).name}")
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 Accents.forEach { a ->
                     Box(
-                        Modifier.size(36.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.linearGradient(a.gradient.take(if (a.id == "neo") 3 else 1).let { if (it.size == 1) it + it else it }))
+                        Modifier.size(36.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.linearGradient(a.gradient))
                             .border(if (s.accent == a.id) 3.dp else 0.dp, Color.White, CircleShape)
                             .clickable { repo.update { it.copy(accent = a.id) } },
                     )

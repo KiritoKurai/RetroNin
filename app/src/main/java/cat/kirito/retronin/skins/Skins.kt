@@ -8,6 +8,16 @@ import androidx.compose.ui.graphics.Color
  */
 object Skins {
     val all: List<ConsoleSkin> = listOf(
+        // ===================== Degradats de neó =====================
+        neon("neo_synth", "Synthwave", listOf(0xFFFF1FD2, 0xFFA21CF0, 0xFF2E1BFF), darkButtons = true, glow = 0xFFFF4FE0),
+        neon("neo_sunset", "Posta de sol", listOf(0xFFFF8A3D, 0xFFFF3D7F, 0xFF8A2BE2), darkButtons = false, glow = 0xFFFFB36B),
+        neon("neo_ocean", "Oceà", listOf(0xFF00E5D4, 0xFF00A6FB, 0xFF3A3FE0), darkButtons = false, glow = 0xFF5CF2FF),
+        neon("neo_aurora", "Aurora", listOf(0xFF1DE9B6, 0xFF7C4DFF, 0xFFFF4FA3), darkButtons = true, glow = 0xFF7CFFD8),
+        neon("neo_toxic", "Tòxic", listOf(0xFFC6FF3D, 0xFF2EE59D, 0xFF00897B), darkButtons = true, glow = 0xFFD4FF5C),
+        neon("neo_ember", "Brasa", listOf(0xFFFFD23F, 0xFFFF6B2C, 0xFFD7263D), darkButtons = true, glow = 0xFFFFC44D),
+        neon("neo_candy", "Cotó de sucre", listOf(0xFFFFB3E6, 0xFFC7A6FF, 0xFF9AD8FF), darkButtons = false, glow = 0xFFFFFFFF),
+        neon("neo_midnight", "Mitjanit", listOf(0xFF3A0CA3, 0xFF1B1464, 0xFF050A30), darkButtons = true, glow = 0xFF8C7CFF),
+
         // ===================== Família DS =====================
         ConsoleSkin(
             id = "lite_polar", name = "Lite Polar", category = SkinCategory.DS,
@@ -247,5 +257,28 @@ object Skins {
 
     const val DEFAULT_ID = "lite_polar"
 
-    fun byId(id: String?) = all.firstOrNull { it.id == id } ?: all.first()
+    /**
+     * Skin de degradat: cos amb tres colors en diagonal, marc fosc i botons
+     * foscos de vidre (o blancs, si el degradat és fosc... o a l'inrevés).
+     */
+    private fun neon(id: String, name: String, colors: List<Long>, darkButtons: Boolean, glow: Long): ConsoleSkin {
+        val cs = colors.map { Color(it) }
+        return ConsoleSkin(
+            id = id, name = name, category = SkinCategory.NEON,
+            bodyTop = cs.first(), bodyBottom = cs.last(), bodyColors = cs,
+            glass = true, rim = Color(0x59FFFFFF),
+            housing = Color(0xFF0A0614),
+            faceLight = if (darkButtons) Color(0xFF2B1F45) else Color(0xFFFFFFFF),
+            faceDark = if (darkButtons) Color(0xFF150C28) else Color(0xFFE9E3F5),
+            faceBorder = if (darkButtons) Color(0x66FFFFFF) else Color(0xFFD6CCEB),
+            label = if (darkButtons) Color(0xFFFFFFFF) else Color(0xFF3B2A66),
+            mark = if (darkButtons) Color(0xFF0A0614) else Color(0xFFC9BEE0),
+            markHighlight = Color(0x40FFFFFF),
+            shadow = Color(0x80100020), groove = Color(0x33000000), text = Color(0xE6FFFFFF),
+            glow = Color(glow),
+            pillStyle = PillStyle.PILLS,
+        )
+    }
+
+    fun byId(id: String?) = all.firstOrNull { it.id == id } ?: all.first { it.id == DEFAULT_ID }
 }

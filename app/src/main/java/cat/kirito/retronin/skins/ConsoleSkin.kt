@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.Color
 enum class Pattern { NONE, CARBON, PETALS, WAVES, STARS, BRUSHED, DOTS }
 
 enum class SkinCategory(val label: String) {
-    DS("Família DS"), HANDHELD("Portàtils clàssiques"), HOME("Consoles de sobretaula"),
+    NEON("Degradats"), DS("Família DS"), HANDHELD("Portàtils clàssiques"), HOME("Consoles de sobretaula"),
 }
 
 /** Acabat de la cara dels botons. */
@@ -34,6 +34,7 @@ data class ConsoleSkin(
     // Carcassa
     val bodyTop: Color,
     val bodyBottom: Color,
+    val bodyColors: List<Color>? = null, // degradat diagonal de diversos colors (skins de neó)
     val circuit: Color? = null,          // translúcides: circuit visible a través del plàstic
     val glass: Boolean = false,          // reflex de plàstic transparent
     val pattern: Pattern = Pattern.NONE,

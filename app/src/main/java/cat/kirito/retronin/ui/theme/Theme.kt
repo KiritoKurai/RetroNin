@@ -32,12 +32,14 @@ val NeonGradient = listOf(Color(0xFFFF1FD2), Color(0xFFA21CF0), Color(0xFF2E1BFF
 
 val Accents = listOf(
     Accent("neo", "Neó", Color(0xFFC95BFF), NeonGradient, Color.White),
-    Accent("menta", "Menta", Color(0xFF7EE0C3)),
+    Accent("posta", "Posta de sol", Color(0xFFFF7A59), listOf(Color(0xFFFF8A3D), Color(0xFFFF3D7F), Color(0xFF8A2BE2)), Color.White),
+    Accent("ocea", "Oceà", Color(0xFF2EC5FF), listOf(Color(0xFF00E5D4), Color(0xFF00A6FB), Color(0xFF3A3FE0)), Color.White),
+    Accent("aurora", "Aurora", Color(0xFF7CF5D0), listOf(Color(0xFF1DE9B6), Color(0xFF7C4DFF), Color(0xFFFF4FA3)), Color.White),
+    Accent("toxic", "Tòxic", Color(0xFFB4FF4D), listOf(Color(0xFFC6FF3D), Color(0xFF2EE59D), Color(0xFF00897B)), Ink),
+    Accent("brasa", "Brasa", Color(0xFFFF9F43), listOf(Color(0xFFFFD23F), Color(0xFFFF6B2C), Color(0xFFD7263D)), Ink),
+    Accent("sucre", "Cotó de sucre", Color(0xFFE6B3FF), listOf(Color(0xFFFFB3E6), Color(0xFFC7A6FF), Color(0xFF9AD8FF)), Ink),
+    Accent("menta", "Menta", Color(0xFF7EE0C3), listOf(Color(0xFF7EE0C3), Color(0xFF2DE2E6)), Ink),
     Accent("cian", "Cian", Cyan),
-    Accent("sakura", "Sakura", Color(0xFFFF8FB1)),
-    Accent("lila", "Lila", Color(0xFFB69CFF)),
-    Accent("taronja", "Taronja", Color(0xFFFF9F4A)),
-    Accent("or", "Or", Color(0xFFE6C15A)),
     Accent("vermell", "Vermell", Color(0xFFFF5A5F)),
 )
 
