@@ -117,8 +117,8 @@ fun HomeScreen(onOpenGame: (String) -> Unit, onOpenLibrary: () -> Unit, onOpenSy
         val recent = games.filter { it.lastPlayed > 0 }.sortedByDescending { it.lastPlayed }.take(12)
         LazyColumn(contentPadding = PaddingValues(bottom = 120.dp)) {
             val groups = cat.kirito.retronin.ui.systems.systemsWithGames(games)
-            // Diverses consoles: primer el menú de consoles (així no es barreja tot)
-            if (groups.size > 1) item {
+            // Primer el menú de consoles (així no es barreja tot), encara que només n'hi hagi una
+            if (groups.isNotEmpty()) item {
                 Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
                     SectionHeader(Icons.Default.VideogameAsset, "Consoles")
                 }
@@ -132,30 +132,12 @@ fun HomeScreen(onOpenGame: (String) -> Unit, onOpenLibrary: () -> Unit, onOpenSy
                     GameRow(recent.map { it.id }, onOpenGame)
                 }
             }
-            if (groups.size > 1) {
-                val favorites = games.filter { it.favorite }
-                if (favorites.isNotEmpty()) item {
-                    Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
-                        SectionHeader(Icons.Default.SportsEsports, "Preferits")
-                    }
-                    GameRow(favorites.map { it.id }, onOpenGame)
+            val favorites = games.filter { it.favorite }
+            if (favorites.isNotEmpty()) item {
+                Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
+                    SectionHeader(Icons.Default.SportsEsports, "Preferits")
                 }
-            } else groups.forEach { (system, ofSystem) ->
-                item {
-                    Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
-                        SectionHeader(Icons.Default.VideogameAsset, system.displayName) {
-                            Box(
-                                Modifier
-                                    .size(44.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(12.dp))
-                                    .clickable(onClick = onOpenLibrary),
-                                contentAlignment = Alignment.Center,
-                            ) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Veure tots", tint = MaterialTheme.colorScheme.primary) }
-                        }
-                    }
-                    GameRow(ofSystem.map { it.id }, onOpenGame)
-                }
+                GameRow(favorites.map { it.id }, onOpenGame)
             }
         }
     }
