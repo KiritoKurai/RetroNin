@@ -19,9 +19,15 @@ enum class PadControl(val label: String, val keyCode: Int?, val baseSizeDp: Floa
     SELECT("SELECT", KeyEvent.KEYCODE_BUTTON_SELECT, 30f),
     MENU("Menú", null, 34f),
     FAST("»", null, 34f),
+    STICK_L("Palanca", null, 130f),
+    C_UP("C▲", null, 60f),
+    C_DOWN("C▼", null, 60f),
+    C_LEFT("C◀", null, 60f),
+    C_RIGHT("C▶", null, 60f),
     ;
 
     val isFaceButton get() = this == A || this == B || this == X || this == Y
+    val isCButton get() = this == C_UP || this == C_DOWN || this == C_LEFT || this == C_RIGHT
 }
 
 /**

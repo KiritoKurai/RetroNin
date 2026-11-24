@@ -51,6 +51,10 @@ interface PadListener {
     fun onDpad(x: Float, y: Float)
     fun onMenu()
     fun onFastForward()
+    /** Palanca analògica: x, y entre -1 i 1. */
+    fun onAnalog(x: Float, y: Float) {}
+    /** Botons C de la N64 (van per la palanca dreta del nucli). */
+    fun onCButton(control: PadControl, pressed: Boolean) {}
 }
 
 /** Carcassa de la consola: tot menys el forat on es veu el joc. No captura tocs. */
@@ -122,6 +126,7 @@ fun GamePadOverlay(
                 val itemAlpha = if (item.visible) opacity else 0.35f
                 when (item.control) {
                     PadControl.DPAD -> DPad(skin, haptics, active, itemAlpha)
+                    PadControl.STICK_L -> AnalogStick(skin, haptics, active, itemAlpha)
                     else -> PadButton(
                         item.control, skin, haptics, item.control == PadControl.FAST && fastForwardOn, active,
                         onDark = geometry?.isOnHousing(item.x * wPx, item.y * hPx) ?: true,
@@ -157,15 +162,17 @@ private fun PadButton(
             onPress = {
                 pressed = true
                 if (haptics) view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                when (control) {
-                    PadControl.MENU -> listener.onMenu()
-                    PadControl.FAST -> listener.onFastForward()
+                when {
+                    control == PadControl.MENU -> listener.onMenu()
+                    control == PadControl.FAST -> listener.onFastForward()
+                    control.isCButton -> listener.onCButton(control, true)
                     else -> control.keyCode?.let { listener.onKey(it, true) }
                 }
             },
             onRelease = {
                 pressed = false
-                control.keyCode?.let { listener.onKey(it, false) }
+                if (control.isCButton) listener.onCButton(control, false)
+                else control.keyCode?.let { listener.onKey(it, false) }
             },
         )
     }
@@ -189,7 +196,9 @@ private fun PadButton(
                 PadControl.START, PadControl.SELECT, PadControl.MENU ->
                     painter.drawSmallButton(cv, skin, size.width, density, control, pressed, labelBelow, label)
                 PadControl.FAST -> painter.drawFastButton(cv, skin, size.width, density, pressed, active, accent, onDark)
-                PadControl.DPAD -> Unit
+                PadControl.C_UP, PadControl.C_DOWN, PadControl.C_LEFT, PadControl.C_RIGHT ->
+                    painter.drawCButton(cv, skin, size.width, density, control, pressed)
+                PadControl.DPAD, PadControl.STICK_L -> Unit
             }
             if (layer >= 0) cv.restoreToCount(layer)
         }
@@ -234,6 +243,52 @@ private fun DPad(skin: ConsoleSkin, haptics: Boolean, listener: PadListener?, al
                 -size.width / 2, -size.height / 2, size.width * 1.5f, size.height * 1.5f, (alpha * 255).toInt(),
             ) else -1
             painter.drawDPad(cv, skin, size.width, density, dir.x, dir.y)
+            if (layer >= 0) cv.restoreToCount(layer)
+        }
+    }
+}
+
+/** Palanca analògica: la bola segueix el dit dins del seu cercle. */
+@Composable
+private fun AnalogStick(skin: ConsoleSkin, haptics: Boolean, listener: PadListener?, alpha: Float) {
+    var pos by remember { mutableStateOf(Offset.Zero) }
+    val view = LocalView.current
+
+    val input = if (listener == null) Modifier else Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            if (haptics) view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            // el centre és on es posa el dit si cau prop del centre (més còmode)
+            val r = size.width * 0.32f
+            fun update(p: Offset) {
+                var dx = (p.x - size.width / 2f) / r
+                var dy = (p.y - size.height / 2f) / r
+                val len = hypot(dx, dy)
+                if (len > 1f) { dx /= len; dy /= len }
+                pos = Offset(dx, dy)
+                listener.onAnalog(dx, dy)
+            }
+            update(down.position)
+            while (true) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) break
+                update(change.position)
+                change.consume()
+            }
+            pos = Offset.Zero
+            listener.onAnalog(0f, 0f)
+        }
+    }
+
+    val painter = SkinPainter.get(LocalContext.current)
+    Canvas(Modifier.fillMaxSize().then(input)) {
+        drawIntoCanvas {
+            val cv = it.nativeCanvas
+            val layer = if (alpha < 1f) cv.saveLayerAlpha(
+                -size.width / 2, -size.height / 2, size.width * 1.5f, size.height * 1.5f, (alpha * 255).toInt(),
+            ) else -1
+            painter.drawStick(cv, skin, size.width, density, pos.x, pos.y)
             if (layer >= 0) cv.restoreToCount(layer)
         }
     }

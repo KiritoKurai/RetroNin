@@ -122,6 +122,7 @@ class LibraryRepository private constructor(private val context: Context) {
                         // un .bin és de Mega Drive només si no és pista d'un disc i és petit (cartutx)
                         if (isBin && (f.name.lowercase() in tracks || f.size > 8L * 1024 * 1024)) continue
                         val extras = cues[f]?.map { e -> GameFile(e.name, docUri(e).toString(), e.size) } ?: emptyList()
+                        if (f.name.endsWith(".pbp", ignoreCase = true) && isPspPbp(uri)) system = GameSystem.PSP
                         if (cues.containsKey(f)) {
                             if (extras.isEmpty()) continue        // .cue sense pistes: no es pot jugar
                             if (isSegaCd(Uri.parse(extras.first().uri))) system = GameSystem.SEGACD
@@ -172,6 +173,39 @@ class LibraryRepository private constructor(private val context: Context) {
                 .distinct()
         } ?: emptyList()
     }.getOrDefault(emptyList())
+
+    /**
+     * Un EBOOT.PBP pot ser de PSP o un joc de PS1 convertit. Es mira la categoria del
+     * PARAM.SFO de dins: "ME" vol dir PS1; la resta, PSP.
+     */
+    private fun isPspPbp(uri: Uri): Boolean = runCatching {
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            val head = ByteArray(40)
+            if (input.read(head) < 40 || head[1] != 'P'.code.toByte() || head[2] != 'B'.code.toByte()) return@use false
+            fun le32(b: ByteArray, o: Int) = (b[o].toInt() and 0xFF) or ((b[o + 1].toInt() and 0xFF) shl 8) or
+                ((b[o + 2].toInt() and 0xFF) shl 16) or ((b[o + 3].toInt() and 0xFF) shl 24)
+            val sfoStart = le32(head, 8); val sfoEnd = le32(head, 12)
+            val len = (sfoEnd - sfoStart).coerceIn(0, 64 * 1024)
+            input.skip((sfoStart - 40).toLong().coerceAtLeast(0))
+            val sfo = ByteArray(len); var n = 0
+            while (n < len) { val r = input.read(sfo, n, len - n); if (r < 0) break; n += r }
+            if (n < 20 || sfo[1] != 'P'.code.toByte()) return@use true
+            val keyTable = le32(sfo, 8); val dataTable = le32(sfo, 12); val count = le32(sfo, 16)
+            for (i in 0 until count.coerceAtMost(64)) {
+                val e = 20 + i * 16
+                if (e + 16 > n) break
+                val keyOff = (sfo[e].toInt() and 0xFF) or ((sfo[e + 1].toInt() and 0xFF) shl 8)
+                val dataOff = le32(sfo, e + 12)
+                val k = keyTable + keyOff
+                val key = buildString { var j = k; while (j in 0 until n && sfo[j] != 0.toByte()) { append(sfo[j].toInt().toChar()); j++ } }
+                if (key == "CATEGORY") {
+                    val v = dataTable + dataOff
+                    return@use !(v + 1 < n && sfo[v] == 'M'.code.toByte() && sfo[v + 1] == 'E'.code.toByte())
+                }
+            }
+            true
+        } ?: false
+    }.getOrDefault(false)
 
     /** Els discos de Mega CD porten "SEGADISCSYSTEM" a l'inici de la primera pista. */
     private fun isSegaCd(track: Uri): Boolean = runCatching {

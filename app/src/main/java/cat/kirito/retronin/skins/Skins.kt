@@ -156,6 +156,40 @@ object Skins {
             abxyLabel = Color(0xE6FFFFFF),
             faceStyle = FaceStyle.CONCAVE, pillStyle = PillStyle.PILLS,
         ),
+        // 1996: gris fosc, A blava, B verda i botons C grocs
+        ConsoleSkin(
+            id = "ultra96", name = "Ultra '96", category = SkinCategory.HOME,
+            bodyTop = Color(0xFF8E8E96), bodyBottom = Color(0xFF6E6E77), rim = Color(0x59FFFFFF),
+            housing = Color(0xFF1A1A1E),
+            faceLight = Color(0xFF55555E), faceDark = Color(0xFF393940), faceBorder = Color(0xFF2C2C32),
+            label = Color(0xFFE6E6EC), mark = Color(0xFF26262B), markHighlight = Color(0x1AFFFFFF),
+            shadow = Color(0x66202028), groove = Color(0xFF5E5E66), text = Color(0xFFE6E6EC),
+            abxy = listOf(
+                Color(0xFF3D67D6) to Color(0xFF24439E), // (A de libretro, no s'usa)
+                Color(0xFF3D67D6) to Color(0xFF24439E), // A (blava)
+                Color(0xFF3BAA5C) to Color(0xFF237A3E), // (X, no s'usa)
+                Color(0xFF3BAA5C) to Color(0xFF237A3E), // B (verda)
+                Color(0xFFF6C934) to Color(0xFFC99A0E), // botons C (grocs)
+            ),
+            abxyLabels = listOf(
+                Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFF5A4300),
+            ),
+            faceStyle = FaceStyle.CONCAVE,
+        ),
+        // 2004: portàtil negra brillant, símbols de colors
+        ConsoleSkin(
+            id = "portable04", name = "Portable '04", category = SkinCategory.HANDHELD,
+            bodyTop = Color(0xFF26262B), bodyBottom = Color(0xFF0D0D10), rim = Color(0x33FFFFFF),
+            glass = true,
+            housing = Color(0xFF020203),
+            faceLight = Color(0xFF34343A), faceDark = Color(0xFF1C1C21), faceBorder = Color(0xFF45454D),
+            label = Color(0xFFB9B9C4), mark = Color(0xFF0C0C0E), markHighlight = Color(0x1AFFFFFF),
+            shadow = Color(0xB3000000), groove = Color(0xFF16161A), text = Color(0xFFB9B9C4),
+            abxyLabels = listOf(
+                Color(0xFFFF6A73), Color(0xFF7FA7FF), Color(0xFF4FD49A), Color(0xFFF59AD8),
+            ),
+            pillStyle = PillStyle.PILLS,
+        ),
         // 1994: gris clar, botons foscos amb símbols de colors
         ConsoleSkin(
             id = "station94", name = "Station '94", category = SkinCategory.HOME,

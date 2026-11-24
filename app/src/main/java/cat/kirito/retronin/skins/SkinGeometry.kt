@@ -106,14 +106,28 @@ data class SkinGeometry(
                 fun place(item: PadItem, dx: Float, dy: Float, scale: Float) =
                     item.copy(x = (cx + dx) / width, y = (cy + dy) / height, scale = scale)
                 when {
+                    system.has(PadControl.C_UP) -> {
+                        // N64: A gran a baix, B a l'esquerra i els quatre C grocs a dalt a la dreta
+                        val k = min(1f, limit / (1.75f * d + btnW * 0.1f))
+                        val dd = d * k
+                        items.remove(x); items.remove(a)
+                        items[items.indexOf(b)] = place(b, -0.35f * dd, 0.85f * dd, b.scale * 1.15f * k)
+                        items[items.indexOf(y)] = place(y, -1.15f * dd, 0.05f * dd, y.scale * 0.95f * k)
+                        val ccx = 0.55f * dd; val ccy = -0.55f * dd; val sp = 0.6f * dd
+                        val cs = a.scale * 0.55f * k
+                        items += place(a.copy(control = PadControl.C_UP), ccx, ccy - sp, cs)
+                        items += place(a.copy(control = PadControl.C_DOWN), ccx, ccy + sp, cs)
+                        items += place(a.copy(control = PadControl.C_LEFT), ccx - sp, ccy, cs)
+                        items += place(a.copy(control = PadControl.C_RIGHT), ccx + sp, ccy, cs)
+                    }
                     system.has(PadControl.Y) -> {
                         // Mega Drive: A B C en fila, lleugerament en diagonal
-                        val k = min(1f, limit / (1.3f * d + btnW * 0.53f))
-                        val sc = a.scale * 1.05f * k; val dd = d * k
+                        val k = min(1f, limit / (1.4f * d + btnW * 0.6f))
+                        val sc = a.scale * 1.15f * k; val dd = d * k
                         items.remove(x)
-                        items[items.indexOf(y)] = place(y, -1.3f * dd, 0.35f * dd, sc)
+                        items[items.indexOf(y)] = place(y, -1.4f * dd, 0.35f * dd, sc)
                         items[items.indexOf(b)] = place(b, 0f, 0f, sc)
-                        items[items.indexOf(a)] = place(a, 1.3f * dd, -0.35f * dd, sc)
+                        items[items.indexOf(a)] = place(a, 1.4f * dd, -0.35f * dd, sc)
                     }
                     system.has(PadControl.A) -> {
                         // dos botons en diagonal (Game Boy, NES...)
@@ -128,6 +142,27 @@ data class SkinGeometry(
                         items[items.indexOf(b)] = place(b, 0f, 0f, b.scale * 1.4f)
                     }
                 }
+            }
+        }
+        // Palanca analògica: on hi havia la creu; la creu puja i es fa petita
+        // (a la N64 la creu queda amagada: es pot activar a l'editor de controls)
+        if (system.hasStick) {
+            val dp = byControl(PadControl.DPAD)
+            if (dp != null) {
+                val dSize = dp.control.baseSizeDp * dp.scale * density
+                val n64 = system.has(PadControl.C_UP)
+                val (dpadDy, stickDy, stickSize) = when {
+                    n64 -> Triple(-0.55f * dSize, 0f, dSize * 0.92f)
+                    portrait -> Triple(-0.42f * dSize, 0.45f * dSize, dSize * 0.8f)
+                    else -> Triple(-0.5f * dSize, 0.32f * dSize, dSize * 0.78f)
+                }
+                items[items.indexOf(dp)] = dp.copy(
+                    y = dp.y + dpadDy / height, scale = dp.scale * (if (n64) 0.6f else 0.62f), visible = !n64,
+                )
+                items += PadItem(
+                    PadControl.STICK_L, dp.x, dp.y + stickDy / height,
+                    stickSize / (PadControl.STICK_L.baseSizeDp * density),
+                )
             }
         }
         // sense SELECT, el botó de menú ocupa el seu lloc (fila simètrica)

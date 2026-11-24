@@ -320,6 +320,55 @@ class SkinPainter private constructor(context: Context) {
         )
     }
 
+    /** Botó C de la N64: groc (o el color 5 de la skin) amb una fletxa. */
+    fun drawCButton(cv: Canvas, skin: ConsoleSkin, size: Float, d: Float, control: PadControl, pressed: Boolean) {
+        val r = size * 0.44f
+        val cx = size / 2; val cy = size / 2
+        val (lt, dk) = skin.faceFor(4)
+        val path = { grow: Float -> Path().apply { addCircle(cx, cy, r + grow, Path.Direction.CW) } }
+        seat(cv, skin, path, r * 0.12f, d)
+        solid(cv, skin, path, RectF(cx - r, cy - r, cx + r, cy + r), lt.toArgb(), dk.toArgb(), r * 0.12f, pressed, d)
+        val a = r * 0.42f
+        val oy = if (pressed) r * 0.04f else 0f
+        val tri = Path()
+        when (control) {
+            PadControl.C_UP -> { tri.moveTo(cx, cy - a + oy); tri.lineTo(cx + a * 0.9f, cy + a * 0.55f + oy); tri.lineTo(cx - a * 0.9f, cy + a * 0.55f + oy) }
+            PadControl.C_DOWN -> { tri.moveTo(cx, cy + a + oy); tri.lineTo(cx + a * 0.9f, cy - a * 0.55f + oy); tri.lineTo(cx - a * 0.9f, cy - a * 0.55f + oy) }
+            PadControl.C_LEFT -> { tri.moveTo(cx - a, cy + oy); tri.lineTo(cx + a * 0.55f, cy - a * 0.9f + oy); tri.lineTo(cx + a * 0.55f, cy + a * 0.9f + oy) }
+            else -> { tri.moveTo(cx + a, cy + oy); tri.lineTo(cx - a * 0.55f, cy - a * 0.9f + oy); tri.lineTo(cx - a * 0.55f, cy + a * 0.9f + oy) }
+        }
+        tri.close()
+        fill.shader = null
+        fill.color = readable(skin.labelFor(4).toArgb(), dk.toArgb())
+        cv.drawPath(tri, fill)
+    }
+
+    /** Palanca analògica: seient enfonsat i bola amb volum desplaçada segons el dit. */
+    fun drawStick(cv: Canvas, skin: ConsoleSkin, size: Float, d: Float, x: Float, y: Float) {
+        val cx = size / 2; val cy = size / 2
+        val base = size * 0.47f
+        val basePath = { grow: Float -> Path().apply { addCircle(cx, cy, base + grow, Path.Direction.CW) } }
+        seat(cv, skin, basePath, base * 0.08f, d)
+        // fons còncau del seient
+        fill.shader = RadialGradient(cx, cy - base * 0.2f, base, opaque(shade(skin.faceDark.toArgb(), -0.25f)),
+            opaque(shade(skin.faceDark.toArgb(), -0.05f)), Shader.TileMode.CLAMP)
+        fill.color = OPAQUE
+        cv.drawCircle(cx, cy, base, fill)
+        fill.shader = null
+        stroke.color = skin.faceBorder.toArgb(); stroke.strokeWidth = 1.2f * d
+        cv.drawCircle(cx, cy, base, stroke)
+        // bola
+        val kr = size * 0.27f
+        val kx = cx + x * size * 0.2f; val ky = cy + y * size * 0.2f
+        val knob = { grow: Float -> Path().apply { addCircle(kx, ky, kr + grow, Path.Direction.CW) } }
+        solid(cv, skin, knob, RectF(kx - kr, ky - kr, kx + kr, ky + kr), skin.faceLight.toArgb(), skin.faceDark.toArgb(),
+            kr * 0.14f, x != 0f || y != 0f, d)
+        // textura de goma: cercles concèntrics
+        stroke.color = 0x22000000; stroke.strokeWidth = d
+        cv.drawCircle(kx, ky, kr * 0.62f, stroke)
+        cv.drawCircle(kx, ky, kr * 0.34f, stroke)
+    }
+
     /** Símbols de comandament de PlayStation, dibuixats com a traç (sense dependre de la font). */
     private fun drawPsSymbol(cv: Canvas, label: String, cx: Float, cy: Float, r: Float, color: Int, d: Float) {
         val s = r * 0.42f

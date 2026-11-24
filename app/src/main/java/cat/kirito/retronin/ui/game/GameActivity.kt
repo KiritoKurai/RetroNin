@@ -133,6 +133,8 @@ class GameActivity : ComponentActivity() {
                 finish(); return@launch
             }
             if (isFinishing || isDestroyed) return@launch
+            // La PSP necessita els seus fitxers de sistema (fonts, etc.) a la carpeta system
+            if (game.system == GameSystem.PSP) withContext(Dispatchers.IO) { runCatching { installPpssppAssets() } }
             // L'emulador natiu és únic per procés: esperem que la partida anterior s'acabi
             // de tancar del tot (vista inclosa) abans de crear-ne una de nova.
             active?.takeIf { it !== this@GameActivity }?.let { prev ->
@@ -326,6 +328,18 @@ class GameActivity : ComponentActivity() {
             retroView.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, x, y)
         }
         override fun onMenu() = openMenu()
+        override fun onAnalog(x: Float, y: Float) {
+            if (!emulatorUsable) return
+            retroView.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, x, y)
+        }
+        private val cPressed = mutableSetOf<PadControl>()
+        override fun onCButton(control: PadControl, pressed: Boolean) {
+            if (!emulatorUsable) return
+            if (pressed) cPressed += control else cPressed -= control
+            val cx = (if (PadControl.C_RIGHT in cPressed) 1f else 0f) - (if (PadControl.C_LEFT in cPressed) 1f else 0f)
+            val cy = (if (PadControl.C_DOWN in cPressed) 1f else 0f) - (if (PadControl.C_UP in cPressed) 1f else 0f)
+            retroView.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, cx, cy)
+        }
         override fun onFastForward() {
             if (!emulatorUsable) return
             fastForward = !fastForward
@@ -529,6 +543,16 @@ class GameActivity : ComponentActivity() {
             val hatY = event.getAxisValue(MotionEvent.AXIS_HAT_Y)
             val lx = event.getAxisValue(MotionEvent.AXIS_X)
             val ly = event.getAxisValue(MotionEvent.AXIS_Y)
+            if (game.system.hasStick) {
+                // consoles amb palanca: palanques reals → analògiques, creu → creu
+                retroView.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, hatX, hatY)
+                retroView.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, lx, ly)
+                retroView.sendMotionEvent(
+                    GLRetroView.MOTION_SOURCE_ANALOG_RIGHT,
+                    event.getAxisValue(MotionEvent.AXIS_Z), event.getAxisValue(MotionEvent.AXIS_RZ),
+                )
+                return true
+            }
             // El joystick esquerre també mou la creu (la DS no té palanca analògica)
             val x = if (hatX != 0f) hatX else snap(lx)
             val y = if (hatY != 0f) hatY else snap(ly)
@@ -545,6 +569,28 @@ class GameActivity : ComponentActivity() {
     }
 
     // ---------- Utilitats ----------
+
+    /** Descomprimeix els fitxers de PPSSPP (només el primer cop o si canvia la versió de l'app). */
+    private fun installPpssppAssets() {
+        val dir = File(File(filesDir, "system"), "PPSSPP")
+        val stamp = File(dir, ".retronin_version")
+        val version = cat.kirito.retronin.BuildConfig.VERSION_CODE.toString()
+        if (stamp.exists() && stamp.readText() == version) return
+        dir.mkdirs()
+        val root = dir.canonicalPath + File.separator
+        assets.open("ppsspp.zip").use { raw ->
+            java.util.zip.ZipInputStream(raw.buffered()).use { zip ->
+                while (true) {
+                    val e = zip.nextEntry ?: break
+                    val out = File(dir, e.name)
+                    if (!out.canonicalPath.startsWith(root)) continue   // protecció contra rutes estranyes
+                    if (e.isDirectory) out.mkdirs()
+                    else { out.parentFile?.mkdirs(); out.outputStream().use { zip.copyTo(it) } }
+                }
+            }
+        }
+        stamp.writeText(version)
+    }
 
     private fun hideSystemBars() {
         WindowInsetsControllerCompat(window, window.decorView).apply {

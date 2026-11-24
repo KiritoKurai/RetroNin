@@ -115,6 +115,47 @@ enum class GameSystem(
             PadControl.A to "○", PadControl.B to "✕", PadControl.X to "△", PadControl.Y to "□",
         ),
     ),
+    N64(
+        id = "n64", displayName = "Nintendo 64", shortName = "N64",
+        extensions = setOf("n64", "z64", "v64"),
+        coreLib = "libmupen64plus_next_gles3_libretro_android.so",
+        screenAspect = 4f / 3f,
+        thumbnailsRepo = "Nintendo_-_Nintendo_64",
+        // A i B de la N64 = B i Y de libretro; Z = L2; botons C = palanca dreta
+        buttons = setOf(
+            PadControl.STICK_L, PadControl.DPAD, PadControl.B, PadControl.Y, PadControl.L, PadControl.R,
+            PadControl.L2, PadControl.START,
+            PadControl.C_UP, PadControl.C_DOWN, PadControl.C_LEFT, PadControl.C_RIGHT,
+        ),
+        defaultSkin = "ultra96",
+        coreVariables = mapOf(
+            "mupen64plus-rdp-plugin" to "gliden64",
+            "mupen64plus-rsp-plugin" to "hle",
+            "mupen64plus-cpucore" to "dynamic_recompiler",
+            "mupen64plus-43screensize" to "960x720",
+            "mupen64plus-astick-deadzone" to "10",
+            "mupen64plus-pak1" to "memory",
+        ),
+        faceLabels = mapOf(PadControl.B to "A", PadControl.Y to "B", PadControl.L2 to "Z"),
+    ),
+    PSP(
+        id = "psp", displayName = "PSP", shortName = "PSP",
+        extensions = setOf("iso", "cso"),   // .pbp es reconeix pel contingut (pot ser de PS1)
+        coreLib = "libppsspp_libretro_android.so",
+        screenAspect = 480f / 272f,
+        thumbnailsRepo = "Sony_-_PlayStation_Portable",
+        buttons = FULL + PadControl.STICK_L,
+        defaultSkin = "portable04",
+        coreVariables = mapOf(
+            "ppsspp_cpu_core" to "JIT",
+            "ppsspp_internal_resolution" to "960x544",
+            "ppsspp_button_preference" to "Cross",
+            "ppsspp_fast_memory" to "enabled",
+        ),
+        faceLabels = mapOf(
+            PadControl.A to "○", PadControl.B to "✕", PadControl.X to "△", PadControl.Y to "□",
+        ),
+    ),
     MD(
         id = "md", displayName = "Mega Drive", shortName = "MD",
         extensions = setOf("md", "gen", "smd", "bin"),
@@ -247,6 +288,8 @@ enum class GameSystem(
         if (this == NDS) MelonDs.defaultVariables(screenLayout) else coreVariables
 
     fun labelFor(control: PadControl): String = faceLabels[control] ?: control.label
+
+    val hasStick: Boolean get() = PadControl.STICK_L in buttons
 
     fun has(control: PadControl): Boolean =
         control == PadControl.MENU || control == PadControl.FAST || control in buttons

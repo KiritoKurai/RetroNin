@@ -194,7 +194,7 @@ private fun EmptyHome(hasFolder: Boolean, scanning: Boolean, onPick: () -> Unit)
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            "Nintendo (DS, GBA, Game Boy, NES, SNES), PlayStation, Sega, PC Engine, Neo Geo Pocket, WonderSwan i Atari.",
+            "Nintendo (DS, N64, GBA, Game Boy, NES, SNES), PlayStation i PSP, Sega, PC Engine, Neo Geo Pocket, WonderSwan i Atari.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )
