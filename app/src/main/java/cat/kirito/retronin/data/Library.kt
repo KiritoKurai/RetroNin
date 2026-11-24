@@ -140,7 +140,11 @@ class LibraryRepository private constructor(private val context: Context) {
                     // BIOS d'arcade de la carpeta (neogeo.zip...): s'han de copiar al costat de cada joc
                     val arcadeBios = files.filter { it.name.lowercase() in ARCADE_BIOS }
                     for (f in files) {
-                        val prev = known(f)
+                        var prev = known(f)
+                        // corregeix jocs de PSP en .chd que versions anteriors van posar com a PS1
+                        if (prev != null && prev.system == GameSystem.PSX && f.name.endsWith(".chd", true) && isDvdChd(docUri(f))) {
+                            prev = prev.copy(systemId = GameSystem.PSP.id, cover = null)
+                        }
                         if (prev != null) {
                             // ràpid: ja el teníem; només refresquem els fitxers que l'acompanyen
                             val ex = (cues[f] ?: if (prev.system == GameSystem.ARCADE) arcadeBios else null)
