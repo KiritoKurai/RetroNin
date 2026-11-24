@@ -87,20 +87,21 @@ fun ArcadeBackground(modifier: androidx.compose.ui.Modifier = androidx.compose.u
             ),
             radius = w * 0.9f, center = androidx.compose.ui.geometry.Offset(w * 0.95f, h * 0.62f),
         )
-        // graella de perspectiva (estil sintetitzador dels 80)
+        // graella de perspectiva (estil sintetitzador dels 80): s'esvaeix cap a l'horitzó
         val horizon = h * 0.72f
-        val grid = accent.copy(alpha = 0.07f)
         var y = horizon; var step = h * 0.012f
-        while (y < h) { drawLine(grid, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(w, y), 1.5f); step *= 1.28f; y += step }
-        val cx = w / 2
-        for (i in -12..12) {
-            drawLine(grid, androidx.compose.ui.geometry.Offset(cx + i * w * 0.05f, horizon), androidx.compose.ui.geometry.Offset(cx + i * w * 0.32f, h), 1.5f)
+        while (y < h) {
+            val k = ((y - horizon) / (h - horizon)).coerceIn(0f, 1f)
+            drawLine(accent.copy(alpha = 0.08f * k), androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(w, y), 1.5f)
+            step *= 1.28f; y += step
         }
-        // esvaïment de la graella cap amunt
-        drawRect(
-            androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Ink, Color.Transparent), horizon - 2f, horizon + h * 0.12f),
-            topLeft = androidx.compose.ui.geometry.Offset(0f, horizon - 2f), size = androidx.compose.ui.geometry.Size(w, h * 0.12f),
+        val cx = w / 2
+        val fade = androidx.compose.ui.graphics.Brush.verticalGradient(
+            listOf(Color.Transparent, accent.copy(alpha = 0.08f)), startY = horizon, endY = h,
         )
+        for (i in -12..12) {
+            drawLine(fade, androidx.compose.ui.geometry.Offset(cx + i * w * 0.05f, horizon), androidx.compose.ui.geometry.Offset(cx + i * w * 0.32f, h), 1.5f)
+        }
         // línies d'escaneig
         val scan = Color.White.copy(alpha = 0.018f)
         var sy = 0f
