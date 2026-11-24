@@ -64,6 +64,9 @@ class GameActivity : ComponentActivity() {
     private lateinit var saves: Saves
     private lateinit var retroView: GLRetroView
     private var romFd: ParcelFileDescriptor? = null
+    private var romLinkDir: File? = null
+    /** Disposició de pantalles amb què s'ha arrencat el nucli (no es canvia en calent). */
+    private var runningMode = "top-bottom"
 
     private val settingsRepo by lazy { SettingsRepository.get(this) }
 
@@ -121,10 +124,14 @@ class GameActivity : ComponentActivity() {
 
         val data = GLRetroViewData(this).apply {
             coreFilePath = MelonDs.CORE_LIB
-            gameVirtualFiles = listOf(VirtualFile(game.fileName, fd))
+            // El nucli obre la ROM per un camí propi (enllaç a /proc/self/fd): cada obertura
+            // té el seu descriptor i ningú tanca el nostre. Amb VirtualFile el nucli i
+            // LibretroDroid compartien el mateix fd i de vegades el tancaven dos cops (petava).
+            gameFilePath = linkRom(fd)
             systemDirectory = File(filesDir, "system").apply { mkdirs() }.absolutePath
             savesDirectory = saves.savesPath
-            variables = MelonDs.defaultVariables(screenLayoutFor(portrait))
+            runningMode = screenLayoutFor(portrait)
+            variables = MelonDs.defaultVariables(runningMode)
                 .map { Variable(it.key, it.value) }.toTypedArray()
             saveRAMState = saves.readSram()
             shader = shaderFor(settings.filter)
@@ -146,12 +153,18 @@ class GameActivity : ComponentActivity() {
             retroView.getGLRetroEvents().first { it is GLRetroView.GLRetroEvents.FrameRendered }
             gameReady = true
             applyViewportIfPossible()
-            if (intent.getBooleanExtra(EXTRA_RESUME, false)) {
+            val rotateSlot = intent.getIntExtra(EXTRA_RESUME_SLOT, -1)
+            if (rotateSlot >= 0) {
+                // ve d'un canvi d'orientació: continua exactament on era
+                saves.readState(rotateSlot)?.let { st -> runCatching { retroView.unserializeState(st) } }
+                intent.removeExtra(EXTRA_RESUME_SLOT)
+            } else if (intent.getBooleanExtra(EXTRA_RESUME, false)) {
                 val ok = saves.readState(Saves.AUTO_SLOT)?.let { state ->
                     runCatching { retroView.unserializeState(state) }.getOrDefault(false)
                 } ?: false
                 if (!ok) toast("No s'ha pogut recuperar la partida automàtica: comença des de l'última desada del joc")
             }
+            intent.removeExtra(EXTRA_RESUME)
         }
         lifecycleScope.launch {
             retroView.getGLRetroErrors().collect { code ->
@@ -187,7 +200,7 @@ class GameActivity : ComponentActivity() {
                     val d = LocalDensity.current
                     val wPx = with(d) { maxWidth.toPx() }
                     val hPx = with(d) { maxHeight.toPx() }
-                    val mode = if (wPx < hPx) s.portraitScreens else s.landscapeScreens
+                    val mode = runningMode
                     val g = remember(wPx, hPx, mode) { SkinGeometry.compute(wPx, hPx, d.density, screenLayout = mode) }
                     LaunchedEffect(g, skinId) {
                         geometry = g
@@ -376,7 +389,21 @@ class GameActivity : ComponentActivity() {
         super.onDestroy()
         releaseEmulator()
         if (active === this) active = null
+        // ara que el nucli ja és destruït, tanquem la ROM i esborrem l'enllaç
         runCatching { romFd?.close() }
+        runCatching { romLinkDir?.deleteRecursively() }
+    }
+
+    /** Crea un enllaç amb el nom original (.nds) que apunta al descriptor obert de la ROM. */
+    private fun linkRom(fd: ParcelFileDescriptor): String {
+        val root = File(cacheDir, "rom_links")
+        // neteja enllaços antics (d'instàncies que ja no existeixen)
+        root.listFiles()?.forEach { if (it != romLinkDir && System.currentTimeMillis() - it.lastModified() > 60_000) it.deleteRecursively() }
+        val dir = File(root, System.nanoTime().toString()).apply { mkdirs() }
+        romLinkDir = dir
+        val link = File(dir, game.fileName)
+        android.system.Os.symlink("/proc/self/fd/${fd.fd}", link.absolutePath)
+        return link.absolutePath
     }
 
     // ---------- Orientació i pantalles ----------
@@ -387,7 +414,7 @@ class GameActivity : ComponentActivity() {
         if (newPortrait != portrait) {
             if (editing) finishEditing(save = true)
             portrait = newPortrait
-            applyScreenLayout()
+            if (screenLayoutFor(portrait) != runningMode) restartWithLayout()
         }
         hideSystemBars()
     }
@@ -401,9 +428,23 @@ class GameActivity : ComponentActivity() {
         viewportPending = false
     }
 
+    /**
+     * Canviar la disposició de pantalles en calent deformava la imatge, així que
+     * desem l'estat i reiniciem l'activitat amb la disposició nova (tarda un moment).
+     */
     private fun applyScreenLayout() {
-        if (!emulatorUsable) return
-        if (gameReady) retroView.updateVariables(Variable(MelonDs.SCREEN_LAYOUT, screenLayoutFor(portrait)))
+        if (screenLayoutFor(portrait) != runningMode) restartWithLayout()
+    }
+
+    private fun restartWithLayout() {
+        if (emulatorUsable && gameReady) {
+            val st = runCatching { retroView.serializeState(emulationRunning) }.getOrNull()
+            if (st != null && st.isNotEmpty()) {
+                saves.writeState(Saves.ROTATE_SLOT, st)
+                intent.putExtra(EXTRA_RESUME_SLOT, Saves.ROTATE_SLOT)
+            }
+        }
+        recreate()
     }
 
     private fun screenLayoutFor(portrait: Boolean): String {
@@ -484,6 +525,7 @@ class GameActivity : ComponentActivity() {
 
         private const val EXTRA_GAME_ID = "game_id"
         private const val EXTRA_RESUME = "resume"
+        private const val EXTRA_RESUME_SLOT = "resume_slot"
 
         fun launch(context: Context, gameId: String, resume: Boolean) {
             context.startActivity(

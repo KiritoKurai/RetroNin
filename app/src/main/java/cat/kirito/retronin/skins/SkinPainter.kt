@@ -46,8 +46,9 @@ class SkinPainter private constructor(context: Context) {
         val s = g.screen
 
         cv.save()
-        // El rectangle del joc queda transparent: per sota hi ha la vista OpenGL
-        cv.clipOutRect(s.left, s.top, s.right, s.bottom)
+        // El joc queda visible per un forat amb les cantonades arrodonides (seguint el marc):
+        // la carcassa tapa les puntes de la imatge.
+        cv.clipOutPath(screenHole(g))
 
         // 1) Plàstic
         if (skin.circuit != null) {
@@ -85,7 +86,7 @@ class SkinPainter private constructor(context: Context) {
         cv.clipPath(housing)
         stroke.color = 0xFF000000.toInt(); stroke.strokeWidth = 10 * d
         stroke.setShadowLayer(8 * d, 0f, 0f, 0x99000000.toInt())
-        cv.drawRect(s.left - 5 * d, s.top - 5 * d, s.right + 5 * d, s.bottom + 5 * d, stroke)
+        cv.drawPath(screenHole(g), stroke)
         stroke.clearShadowLayer()
         cv.restore()
 
@@ -117,6 +118,18 @@ class SkinPainter private constructor(context: Context) {
         cv.drawRoundRect(RectF(0f, 0f, w, h), corner, corner, stroke)
 
         cv.restore()
+    }
+
+    /** Forat de la pantalla: rectangle del joc amb les cantonades arrodonides com el marc. */
+    fun screenHole(g: SkinGeometry): Path {
+        val s = g.screen
+        val (rt, rb) = if (g.portrait) {
+            val top = (g.width * 0.1f - g.pad).coerceAtLeast(g.width * 0.03f)
+            top to g.width * 0.025f
+        } else (g.height * 0.035f) to (g.height * 0.035f)
+        return Path().apply {
+            addRoundRect(RectF(s.left, s.top, s.right, s.bottom), floatArrayOf(rt, rt, rt, rt, rb, rb, rb, rb), Path.Direction.CW)
+        }
     }
 
     private fun housingPath(g: SkinGeometry): Path {

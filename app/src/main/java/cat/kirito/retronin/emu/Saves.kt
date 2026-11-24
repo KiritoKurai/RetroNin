@@ -83,6 +83,7 @@ class Saves(context: Context, private val saveName: String) {
         }
 
         const val AUTO_SLOT = 0
+        const val ROTATE_SLOT = 9   // estat temporal en girar el mòbil
         val MANUAL_SLOTS = 1..4
 
         fun hasAutoState(context: Context, saveName: String) =

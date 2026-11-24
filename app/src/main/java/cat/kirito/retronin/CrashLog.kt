@@ -54,8 +54,15 @@ object CrashLog {
         exits.filter { it.reason != ApplicationExitInfo.REASON_CRASH } // les de Kotlin ja les tenim
             .forEach { info ->
                 val kind = if (info.reason == ApplicationExitInfo.REASON_ANR) "L'app s'ha penjat (ANR)" else "Tancament del codi natiu"
+                // La traça nativa ve en format binari (tombstone): en traiem només el text llegible
                 val trace = runCatching {
-                    info.traceInputStream?.bufferedReader()?.use { it.readText().take(6000) }
+                    info.traceInputStream?.use { it.readBytes() }?.let { bytes ->
+                        String(bytes, Charsets.ISO_8859_1)
+                            .split(Regex("[^\\x20-\\x7E]+"))
+                            .filter { it.length >= 6 }
+                            .joinToString("\n")
+                            .take(8000)
+                    }
                 }.getOrNull()
                 record(context, "$kind: ${info.description ?: ""}\n${trace ?: "(sense traça)"}")
             }
