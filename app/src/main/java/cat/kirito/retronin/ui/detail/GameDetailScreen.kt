@@ -288,19 +288,22 @@ private fun SkinCard(
             .padding(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // El mòbil en vertical (darrere) i en horitzontal (davant, inclinat): les dues vistes alhora
+        // El mòbil en vertical, dret al darrere, i l'horitzontal estirat sobre la taula
+        // (perspectiva isomètrica: girat i aixafat), tapant només la part de baix del vertical
         Box(Modifier.fillMaxWidth().aspectRatio(0.9f)) {
             SkinMockup(
-                skin, Modifier.align(Alignment.TopEnd).padding(end = 6.dp).fillMaxWidth(0.44f),
+                skin, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 2.dp).fillMaxWidth(0.40f),
                 system = system,
             )
             Box(
                 Modifier
                     .align(Alignment.BottomStart)
-                    .fillMaxWidth(0.86f)
-                    .graphicsLayer { rotationZ = -24f; translationY = -8f },
+                    .fillMaxWidth(0.80f)
+                    .graphicsLayer { scaleY = 0.58f; translationY = 6.dp.toPx() },
             ) {
-                SkinMockup(skin, Modifier.fillMaxWidth(), landscape = true, system = system)
+                Box(Modifier.fillMaxWidth().graphicsLayer { rotationZ = -32f }) {
+                    SkinMockup(skin, Modifier.fillMaxWidth(), landscape = true, system = system)
+                }
             }
             if (selected) {
                 Box(
