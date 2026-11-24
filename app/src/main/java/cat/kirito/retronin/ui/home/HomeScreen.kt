@@ -194,7 +194,7 @@ private fun EmptyHome(hasFolder: Boolean, scanning: Boolean, onPick: () -> Unit)
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            "Ara mateix: Nintendo DS (.nds). Aviat, més consoles.",
+            "DS, GBA, Game Boy i Color, NES, SNES i PlayStation (.cue, .chd, .pbp).",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )

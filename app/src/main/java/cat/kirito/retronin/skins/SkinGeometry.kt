@@ -1,10 +1,10 @@
 package cat.kirito.retronin.skins
 
 import androidx.compose.ui.geometry.Rect
-import cat.kirito.retronin.emu.MelonDs
 import cat.kirito.retronin.input.PadControl
 import cat.kirito.retronin.input.PadItem
 import cat.kirito.retronin.input.PadLayout
+import cat.kirito.retronin.systems.GameSystem
 import kotlin.math.max
 import kotlin.math.min
 
@@ -20,6 +20,7 @@ data class SkinGeometry(
     val portrait: Boolean,
     val density: Float,
     val mode: String = "top-bottom",
+    val system: GameSystem = GameSystem.NDS,
 ) {
     /** Disposicions amb pantalla principal gran i la tàctil petita al costat. */
     val isBigSmall: Boolean get() = mode == "hybrid-top" || mode == "largescreen-top"
@@ -65,8 +66,9 @@ data class SkinGeometry(
 
     fun defaultLayout(skin: ConsoleSkin? = null): PadLayout {
         val pills = skin?.pillStyle == PillStyle.PILLS
-        val base = if (portrait) portraitLayout(pills) else landscapeLayout(pills)
-        val tilt = skin?.abxyTilt ?: 0f
+        val base = adaptToSystem(if (portrait) portraitLayout(pills) else landscapeLayout(pills))
+        val twoButtons = !system.has(PadControl.X)
+        val tilt = if (twoButtons) 0f else skin?.abxyTilt ?: 0f
         if (tilt == 0f) return base
         // Inclina el rombe ABXY al voltant del seu centre (estil portàtil clàssic)
         val face = base.items.filter { it.control.isFaceButton }
@@ -80,6 +82,50 @@ data class SkinGeometry(
                 item.copy(x = (cx + dx * c - dy * sn) / width, y = (cy + dx * sn + dy * c) / height)
             }
         })
+    }
+
+    /**
+     * Ajusta la distribució de 4 botons + L/R a la consola: A/B en diagonal (Game Boy,
+     * NES), sense L/R si no en té, i L2/R2 per a PlayStation.
+     */
+    private fun adaptToSystem(base: PadLayout): PadLayout {
+        val items = base.items.toMutableList()
+        val byControl = { c: PadControl -> items.firstOrNull { it.control == c } }
+
+        if (!system.has(PadControl.X)) {
+            val a = byControl(PadControl.A); val b = byControl(PadControl.B)
+            val x = byControl(PadControl.X); val y = byControl(PadControl.Y)
+            if (a != null && b != null && x != null && y != null) {
+                // centre i distància del rombe original
+                val cx = (a.x + y.x) / 2 * width
+                val cy = (x.y + b.y) / 2 * height
+                val d = (a.x * width - cx)
+                val scale = a.scale * 1.22f
+                items.remove(x); items.remove(y)
+                items[items.indexOf(a)] = a.copy(x = (cx + d * 0.66f) / width, y = (cy - d * 0.34f) / height, scale = scale)
+                items[items.indexOf(b)] = b.copy(x = (cx - d * 0.66f) / width, y = (cy + d * 0.34f) / height, scale = scale)
+            }
+        }
+        if (!system.has(PadControl.L)) items.removeAll { it.control == PadControl.L || it.control == PadControl.R }
+        if (system.has(PadControl.L2)) {
+            val l = byControl(PadControl.L); val r = byControl(PadControl.R)
+            if (l != null && r != null) {
+                if (portrait) {
+                    // a la mateixa fila, cap a dins
+                    val shrink = 0.9f
+                    items += l.copy(control = PadControl.L2, x = l.x + 0.235f, scale = l.scale * shrink)
+                    items += r.copy(control = PadControl.R2, x = r.x - 0.235f, scale = r.scale * shrink)
+                } else {
+                    // a sota de L / R
+                    val wPx = l.control.baseSizeDp * l.scale * density
+                    val hPx = wPx * l.effectiveAspect
+                    val dy = hPx * 1.45f / height
+                    items += l.copy(control = PadControl.L2, y = l.y + dy)
+                    items += r.copy(control = PadControl.R2, y = r.y + dy)
+                }
+            }
+        }
+        return PadLayout(items.filter { system.has(it.control) })
     }
 
     /** Crea un element amb la mida desitjada en px (amplada). */
@@ -225,9 +271,12 @@ data class SkinGeometry(
 
     companion object {
         /** @param screenLayout disposició del nucli: "top-bottom", "left-right" o "hybrid-top". */
-        fun compute(width: Float, height: Float, density: Float, screenLayout: String = "top-bottom"): SkinGeometry {
+        fun compute(
+            width: Float, height: Float, density: Float, screenLayout: String = "top-bottom",
+            system: GameSystem = GameSystem.NDS,
+        ): SkinGeometry {
             val portrait = height >= width
-            val aspect = MelonDs.aspectFor(screenLayout)
+            val aspect = system.aspectFor(screenLayout)
 
             val screen = if (portrait) {
                 // Tan ample com es pugui; deixem un terç llarg per als controls
@@ -260,7 +309,7 @@ data class SkinGeometry(
                 val top = (height - h) / 2
                 Rect((width - w) / 2, top, (width + w) / 2, top + h)
             }
-            return SkinGeometry(width, height, screen, portrait, density, screenLayout)
+            return SkinGeometry(width, height, screen, portrait, density, screenLayout, system)
         }
     }
 }

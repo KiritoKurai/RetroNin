@@ -39,7 +39,7 @@ import cat.kirito.retronin.CrashLog
 import cat.kirito.retronin.data.Game
 import cat.kirito.retronin.data.LibraryRepository
 import cat.kirito.retronin.data.SettingsRepository
-import cat.kirito.retronin.emu.MelonDs
+import cat.kirito.retronin.systems.GameSystem
 import cat.kirito.retronin.emu.RomCache
 import cat.kirito.retronin.emu.Saves
 import cat.kirito.retronin.input.PadControl
@@ -113,7 +113,7 @@ class GameActivity : ComponentActivity() {
         LibraryRepository.get(this).markPlayed(game.id)
 
         portrait = resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
-        skinId = settingsRepo.gameSkin(game.id)
+        skinId = settingsRepo.gameSkin(game.id, game.system)
         runningMode = screenLayoutFor(portrait)
 
         // Primer preparem una còpia local de la ROM (només el primer cop, o si ha canviat)
@@ -156,7 +156,9 @@ class GameActivity : ComponentActivity() {
                     val wPx = with(d) { maxWidth.toPx() }
                     val hPx = with(d) { maxHeight.toPx() }
                     val mode = runningMode
-                    val g = remember(wPx, hPx, mode) { SkinGeometry.compute(wPx, hPx, d.density, screenLayout = mode) }
+                    val g = remember(wPx, hPx, mode) {
+                        SkinGeometry.compute(wPx, hPx, d.density, screenLayout = mode, system = game.system)
+                    }
                     LaunchedEffect(g, skinId) {
                         geometry = g
                         if (!editing) layout = loadLayout()
@@ -234,15 +236,15 @@ class GameActivity : ComponentActivity() {
         val settings = settingsRepo.settings.value
 
         // Disposició híbrida: la pantalla tàctil es dibuixa a dalt a la dreta
-        com.swordfish.libretrodroid.LibretroDroid.setSplitHybrid(runningMode == "hybrid-top")
+        com.swordfish.libretrodroid.LibretroDroid.setSplitHybrid(game.system == GameSystem.NDS && runningMode == "hybrid-top")
         com.swordfish.libretrodroid.LibretroDroid.setFillViewport(true)
 
         val data = GLRetroViewData(this).apply {
-            coreFilePath = MelonDs.CORE_LIB
+            coreFilePath = game.system.coreLib
             gameFilePath = romPath
             systemDirectory = File(filesDir, "system").apply { mkdirs() }.absolutePath
             savesDirectory = saves.savesPath
-            variables = MelonDs.defaultVariables(runningMode)
+            variables = game.system.variables(runningMode)
                 .map { Variable(it.key, it.value) }.toTypedArray()
             saveRAMState = saves.readSram()
             shader = shaderFor(settings.filter)
@@ -289,8 +291,10 @@ class GameActivity : ComponentActivity() {
         lifecycleScope.launch {
             retroView.getGLRetroErrors().collect { code ->
                 val msg = when (code) {
-                    GLRetroView.ERROR_LOAD_LIBRARY -> "No s'ha pogut carregar l'emulador de DS"
-                    GLRetroView.ERROR_LOAD_GAME -> "No s'ha pogut obrir el joc. Comprova que el fitxer .nds no estigui malmès."
+                    GLRetroView.ERROR_LOAD_LIBRARY -> "No s'ha pogut carregar l'emulador de ${game.system.displayName}"
+                    GLRetroView.ERROR_LOAD_GAME -> if (game.system == GameSystem.PSX)
+                        "No s'ha pogut obrir el joc. Comprova que els fitxers .bin del .cue siguin a la mateixa carpeta."
+                    else "No s'ha pogut obrir el joc. Comprova que el fitxer no estigui malmès."
                     GLRetroView.ERROR_GL_NOT_COMPATIBLE -> "Aquest mòbil no és compatible amb el renderitzador"
                     GLRetroView.ERROR_SERIALIZATION -> "La partida desada no és compatible"
                     else -> "L'emulador s'ha aturat inesperadament"
@@ -472,12 +476,13 @@ class GameActivity : ComponentActivity() {
     }
 
     private fun screenLayoutFor(portrait: Boolean): String {
+        if (!game.system.hasScreenLayouts) return "single"
         val s = settingsRepo.settings.value
         return if (portrait) s.portraitScreens else s.landscapeScreens
     }
 
     private fun layoutKey(): String {
-        return PadLayout.storageKey(portrait, screenLayoutFor(portrait))
+        return PadLayout.storageKey(portrait, screenLayoutFor(portrait), game.system.id)
     }
 
     private fun loadLayout(): PadLayout? {

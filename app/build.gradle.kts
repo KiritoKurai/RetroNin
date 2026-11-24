@@ -15,7 +15,7 @@ android {
         targetSdk = 35
         // Cada build de GitHub Actions puja el número de versió automàticament
         versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
-        versionName = "0.6.0"
+        versionName = "0.7.0"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 

@@ -58,6 +58,19 @@ class SkinSnapshotTest {
         }
     }
 
+    /** Cada consola amb la seva skin per defecte, en vertical i en horitzontal. */
+    @Test
+    fun systems() {
+        cat.kirito.retronin.systems.GameSystem.entries.forEach { sys ->
+            paparazzi.snapshot(name = "system_${sys.id}_portrait") {
+                SkinMockup(Skins.byId(sys.defaultSkin), Modifier.fillMaxWidth(), system = sys)
+            }
+            paparazzi.snapshot(name = "system_${sys.id}_landscape") {
+                SkinMockup(Skins.byId(sys.defaultSkin), Modifier.fillMaxWidth(), landscape = true, system = sys)
+            }
+        }
+    }
+
     @Test
     fun overview() {
         paparazzi.snapshot(name = "overview") {

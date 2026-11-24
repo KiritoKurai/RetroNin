@@ -76,7 +76,9 @@ class SettingsRepository private constructor(context: Context) {
     }
 
     /** Skin triada per a un joc concret (si no n'hi ha, s'usa la global). */
-    fun gameSkin(gameId: String): String = prefs.getString("skin_$gameId", null) ?: _settings.value.skinId
+    fun gameSkin(gameId: String, system: cat.kirito.retronin.systems.GameSystem = cat.kirito.retronin.systems.GameSystem.NDS): String =
+        prefs.getString("skin_$gameId", null)
+            ?: if (system == cat.kirito.retronin.systems.GameSystem.NDS) _settings.value.skinId else system.defaultSkin
     fun setGameSkin(gameId: String, skinId: String) {
         prefs.edit().putString("skin_$gameId", skinId).apply()
         _gameSkinVersion.value++

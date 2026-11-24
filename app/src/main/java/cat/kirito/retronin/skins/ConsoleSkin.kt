@@ -55,6 +55,7 @@ data class ConsoleSkin(
     val text: Color,                     // textos impresos a la carcassa
     val abxy: List<Pair<Color, Color>>? = null, // colors propis (clar, fosc) per A, B, X, Y
     val abxyLabel: Color? = null,
+    val abxyLabels: List<Color>? = null, // color propi de l'etiqueta de cada botó (A, B, X, Y)
     val glow: Color? = null,             // halo en prémer
 
     // Estil (per a les skins inspirades en comandaments retro)
@@ -68,4 +69,5 @@ data class ConsoleSkin(
     val speakerSlots: Boolean = false,   // reixeta d'altaveu en diagonal
 ) {
     fun faceFor(index: Int): Pair<Color, Color> = abxy?.getOrNull(index) ?: (faceLight to faceDark)
+    fun labelFor(index: Int): Color = abxyLabels?.getOrNull(index) ?: abxyLabel ?: label
 }

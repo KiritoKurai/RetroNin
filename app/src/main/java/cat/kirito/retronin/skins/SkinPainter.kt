@@ -312,7 +312,42 @@ class SkinPainter private constructor(context: Context) {
         val path = { grow: Float -> Path().apply { addCircle(cx, cy, r + grow, Path.Direction.CW) } }
         seat(cv, skin, path, r * 0.13f, d)
         solid(cv, skin, path, RectF(cx - r, cy - r, cx + r, cy + r), lt.toArgb(), dk.toArgb(), r * 0.12f, pressed, d)
-        engravedText(cv, label, cx, cy + if (pressed) r * 0.04f else 0f, r * 1.0f, skin.abxyLabel ?: skin.label, light, d, dk.toArgb())
+        val ly = cy + if (pressed) r * 0.04f else 0f
+        if (label in PS_SYMBOLS) drawPsSymbol(cv, label, cx, ly, r, readable(skin.labelFor(index).toArgb(), dk.toArgb()), d)
+        else engravedText(cv, label, cx, ly, r * 1.0f, skin.labelFor(index), light, d, dk.toArgb())
+    }
+
+    /** Símbols de comandament de PlayStation, dibuixats com a traç (sense dependre de la font). */
+    private fun drawPsSymbol(cv: Canvas, label: String, cx: Float, cy: Float, r: Float, color: Int, d: Float) {
+        val s = r * 0.42f
+        val sw = r * 0.13f
+        val path = Path()
+        when (label) {
+            "○" -> path.addCircle(cx, cy, s * 0.92f, Path.Direction.CW)
+            "□" -> path.addRect(cx - s * 0.8f, cy - s * 0.8f, cx + s * 0.8f, cy + s * 0.8f, Path.Direction.CW)
+            "△" -> {
+                val h = s * 1.75f
+                path.moveTo(cx, cy - h * 0.6f)
+                path.lineTo(cx + s, cy + h * 0.4f)
+                path.lineTo(cx - s, cy + h * 0.4f)
+                path.close()
+            }
+            "✕" -> {
+                val k = s * 0.85f
+                path.moveTo(cx - k, cy - k); path.lineTo(cx + k, cy + k)
+                path.moveTo(cx + k, cy - k); path.lineTo(cx - k, cy + k)
+            }
+        }
+        stroke.strokeWidth = sw
+        stroke.strokeJoin = Paint.Join.ROUND
+        stroke.strokeCap = Paint.Cap.ROUND
+        // relleu gravat: ombra fina a sota
+        stroke.color = 0x40000000
+        cv.save(); cv.translate(0f, 1.1f * d); cv.drawPath(path, stroke); cv.restore()
+        stroke.color = color
+        cv.drawPath(path, stroke)
+        stroke.strokeCap = Paint.Cap.BUTT
+        stroke.strokeJoin = Paint.Join.MITER
     }
 
     /** L / R: pestanya lateral. */
@@ -608,6 +643,8 @@ class SkinPainter private constructor(context: Context) {
         stroke.color = skin.faceBorder.toArgb(); stroke.strokeWidth = d
         cv.drawPath(shape, stroke)
     }
+
+    private val PS_SYMBOLS = setOf("○", "✕", "△", "□")
 
     private fun engravedText(cv: Canvas, label: String, x: Float, y: Float, size: Float, color: Color, tf: Typeface, d: Float, face: Int) {
         text.typeface = tf

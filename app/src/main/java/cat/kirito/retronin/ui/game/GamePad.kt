@@ -127,6 +127,7 @@ fun GamePadOverlay(
                         onDark = geometry?.isOnHousing(item.x * wPx, item.y * hPx) ?: true,
                         alpha = itemAlpha,
                         labelBelow = geometry?.portrait == false,
+                        label = geometry?.system?.labelFor(item.control) ?: item.control.label,
                     )
                 }
             }
@@ -144,6 +145,7 @@ private fun PadButton(
     onDark: Boolean,
     alpha: Float,
     labelBelow: Boolean,
+    label: String,
 ) {
     var pressed by remember { mutableStateOf(false) }
     val view = LocalView.current
@@ -176,12 +178,14 @@ private fun PadButton(
                 -size.width * 3, -size.height, size.width * 4, size.height * 2, (alpha * 255).toInt(),
             ) else -1
             when (control) {
-                PadControl.A -> painter.drawFaceButton(cv, skin, size.width, density, 0, "A", pressed)
-                PadControl.B -> painter.drawFaceButton(cv, skin, size.width, density, 1, "B", pressed)
-                PadControl.X -> painter.drawFaceButton(cv, skin, size.width, density, 2, "X", pressed)
-                PadControl.Y -> painter.drawFaceButton(cv, skin, size.width, density, 3, "Y", pressed)
-                PadControl.L -> painter.drawTab(cv, skin, size.width, size.height, density, "L", left = true, pressed = pressed)
-                PadControl.R -> painter.drawTab(cv, skin, size.width, size.height, density, "R", left = false, pressed = pressed)
+                PadControl.A -> painter.drawFaceButton(cv, skin, size.width, density, 0, label, pressed)
+                PadControl.B -> painter.drawFaceButton(cv, skin, size.width, density, 1, label, pressed)
+                PadControl.X -> painter.drawFaceButton(cv, skin, size.width, density, 2, label, pressed)
+                PadControl.Y -> painter.drawFaceButton(cv, skin, size.width, density, 3, label, pressed)
+                PadControl.L, PadControl.L2 ->
+                    painter.drawTab(cv, skin, size.width, size.height, density, label, left = true, pressed = pressed)
+                PadControl.R, PadControl.R2 ->
+                    painter.drawTab(cv, skin, size.width, size.height, density, label, left = false, pressed = pressed)
                 PadControl.START, PadControl.SELECT, PadControl.MENU ->
                     painter.drawSmallButton(cv, skin, size.width, density, control, pressed, labelBelow)
                 PadControl.FAST -> painter.drawFastButton(cv, skin, size.width, density, pressed, active, accent, onDark)

@@ -30,13 +30,22 @@ data class Game(
     val systemId: String = GameSystem.NDS.id,
     /** URL de la caràtula; null = encara no buscada, "" = no trobada. */
     val cover: String? = null,
+    val extras: List<Companion> = emptyList(),
 ) {
     val system: GameSystem get() = GameSystem.byId(systemId)
 
 
-    /** Nom base per als fitxers de desada (.srm, estats). */
-    val saveName: String get() = fileName.substringBeforeLast('.')
+    /** Nom base per als fitxers de desada (.srm, estats). Per a la DS es manté el d'abans. */
+    val saveName: String get() = fileName.substringBeforeLast('.').let {
+        if (system == GameSystem.NDS) it else "$it.${system.id}"
+    }
+
+    /** Fitxers que el joc necessita al costat (p. ex. els .bin d'un .cue). */
+    val companions: List<Companion> get() = extras
 }
+
+/** Fitxer que acompanya el joc (mateixa carpeta). */
+data class Companion(val name: String, val uri: String, val size: Long)
 
 class LibraryRepository private constructor(private val context: Context) {
     private val baseDir: File by lazy {
@@ -89,20 +98,32 @@ class LibraryRepository private constructor(private val context: Context) {
                     ),
                     null, null, null,
                 )?.use { c ->
+                    // primer llegim tota la carpeta: un .cue necessita trobar els seus .bin germans
+                    data class Entry(val id: String, val name: String, val size: Long)
+                    val files = mutableListOf<Entry>()
                     while (c.moveToNext()) {
                         val childId = c.getString(0)
                         val name = c.getString(1) ?: continue
                         val mime = c.getString(2)
                         val size = c.getLong(3)
-                        if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
-                            stack.add(childId)
-                        } else if (GameSystem.forFile(name) != null) {
-                            val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, childId)
-                            val id = sha1(uri.toString())
-                            val old = previous[id]
-                            found += if (old != null && old.size == size) old
-                            else buildGame(id, uri, name, size, old)
-                        }
+                        if (mime == DocumentsContract.Document.MIME_TYPE_DIR) stack.add(childId)
+                        else files += Entry(childId, name, size)
+                    }
+                    val byName = files.associateBy { it.name.lowercase() }
+                    for (f in files) {
+                        val system = GameSystem.forFile(f.name) ?: continue
+                        val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, f.id)
+                        val extras = if (f.name.endsWith(".cue", ignoreCase = true)) {
+                            cueTracks(uri).mapNotNull { track ->
+                                byName[track.lowercase()]?.let { e ->
+                                    Companion(e.name, DocumentsContract.buildDocumentUriUsingTree(treeUri, e.id).toString(), e.size)
+                                }
+                            }
+                        } else emptyList()
+                        val id = sha1(uri.toString())
+                        val old = previous[id]
+                        found += if (old != null && old.size == f.size) old.copy(extras = extras, systemId = system.id)
+                        else buildGame(id, uri, f.name, f.size, old, extras)
                     }
                 }
             }
@@ -129,8 +150,26 @@ class LibraryRepository private constructor(private val context: Context) {
         }
     }
 
-    private fun buildGame(id: String, uri: Uri, name: String, size: Long, old: Game?): Game {
-        val info = NdsHeader.read { context.contentResolver.openInputStream(uri) }
+    /** Noms dels fitxers que referencia un .cue (línies FILE "nom.bin" BINARY). */
+    private fun cueTracks(uri: Uri): List<String> = runCatching {
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            input.readBytes().take(64 * 1024).toByteArray().toString(Charsets.ISO_8859_1)
+                .lines()
+                .mapNotNull { line ->
+                    val t = line.trim()
+                    if (!t.startsWith("FILE", ignoreCase = true)) return@mapNotNull null
+                    val q1 = t.indexOf('"'); val q2 = t.lastIndexOf('"')
+                    val raw = if (q1 >= 0 && q2 > q1) t.substring(q1 + 1, q2)
+                    else t.substring(4).trim().substringBeforeLast(' ')
+                    raw.substringAfterLast('/').substringAfterLast('\\').takeIf { it.isNotBlank() }
+                }
+                .distinct()
+        } ?: emptyList()
+    }.getOrDefault(emptyList())
+
+    private fun buildGame(id: String, uri: Uri, name: String, size: Long, old: Game?, extras: List<Companion>): Game {
+        val system = GameSystem.forFile(name) ?: GameSystem.NDS
+        val info = if (system == GameSystem.NDS) NdsHeader.read { context.contentResolver.openInputStream(uri) } else null
         val iconPath = info?.icon?.let { bmp ->
             val f = File(iconsDir, "$id.png")
             f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -140,7 +179,7 @@ class LibraryRepository private constructor(private val context: Context) {
             id = id,
             uri = uri.toString(),
             fileName = name,
-            title = info?.title ?: name.substringBeforeLast('.'),
+            title = info?.title ?: cleanTitle(name.substringBeforeLast('.')),
             subtitle = info?.subtitle,
             publisher = info?.publisher,
             gameCode = info?.gameCode ?: "",
@@ -149,8 +188,15 @@ class LibraryRepository private constructor(private val context: Context) {
             lastPlayed = old?.lastPlayed ?: 0L,
             favorite = old?.favorite ?: false,
             cover = old?.cover,
-            systemId = (GameSystem.forFile(name) ?: GameSystem.NDS).id,
+            systemId = system.id,
+            extras = extras,
         )
+    }
+
+    /** "Super Mario World (USA) [!]" → "Super Mario World" */
+    private fun cleanTitle(raw: String): String {
+        val t = raw.replace(Regex("""\s*[\(\[][^\)\]]*[\)\]]"""), "").replace('_', ' ').trim()
+        return t.ifBlank { raw }
     }
 
     private fun load(): List<Game> = runCatching {
@@ -171,6 +217,12 @@ class LibraryRepository private constructor(private val context: Context) {
                 favorite = o.optBoolean("favorite"),
                 systemId = o.optString("system", GameSystem.NDS.id),
                 cover = if (o.has("cover")) o.getString("cover") else null,
+                extras = o.optJSONArray("extras")?.let { a ->
+                    List(a.length()) { j ->
+                        val e = a.getJSONObject(j)
+                        Companion(e.getString("n"), e.getString("u"), e.optLong("s"))
+                    }
+                } ?: emptyList(),
             )
         }
     }.getOrDefault(emptyList())
@@ -187,6 +239,9 @@ class LibraryRepository private constructor(private val context: Context) {
                 put("lastPlayed", g.lastPlayed); put("favorite", g.favorite)
                 put("system", g.systemId)
                 g.cover?.let { put("cover", it) }
+                if (g.extras.isNotEmpty()) put("extras", JSONArray().apply {
+                    g.extras.forEach { e -> put(JSONObject().apply { put("n", e.name); put("u", e.uri); put("s", e.size) }) }
+                })
             })
         }
         // escriptura atòmica: si l'app es tanca a mitges, no es perd la biblioteca

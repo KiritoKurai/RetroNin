@@ -128,6 +128,24 @@ object Skins {
             abxyLabel = Color(0xE6FFFFFF),
             faceStyle = FaceStyle.CONCAVE, pillStyle = PillStyle.PILLS,
         ),
+        // 1994: gris clar, botons foscos amb símbols de colors
+        ConsoleSkin(
+            id = "station94", name = "Station '94", category = SkinCategory.HOME,
+            bodyTop = Color(0xFFCFCFD3), bodyBottom = Color(0xFFB9B9BF), rim = Color(0xB3FFFFFF),
+            pattern = Pattern.BRUSHED, patternColor = Color(0x06000000),
+            housing = Color(0xFF222226),
+            faceLight = Color(0xFF6A6A72), faceDark = Color(0xFF4A4A52), faceBorder = Color(0xFF3A3A40),
+            label = Color(0xFFDADAE0), mark = Color(0xFF3A3A40), markHighlight = Color(0x1AFFFFFF),
+            shadow = Color(0x5528283C), groove = Color(0xFFA9A9B0), text = Color(0xFF5A5A64),
+            abxy = List(4) { Color(0xFF55555D) to Color(0xFF38383F) },
+            abxyLabels = listOf(
+                Color(0xFFFF6A73), // ○
+                Color(0xFF7FA7FF), // ✕
+                Color(0xFF4FD49A), // △
+                Color(0xFFF59AD8), // □
+            ),
+            pillStyle = PillStyle.PILLS,
+        ),
         // 1988: negre mat, text vermell
         ConsoleSkin(
             id = "mega88", name = "Mega '88", category = SkinCategory.HOME,

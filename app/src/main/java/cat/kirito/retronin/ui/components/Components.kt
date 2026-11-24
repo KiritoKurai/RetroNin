@@ -122,6 +122,17 @@ fun CoverCard(
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
         GameCover(game, Modifier.fillMaxSize())
+        // consola del joc, petita a dalt a l'esquerra
+        Text(
+            game.system.shortName,
+            color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(8.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color(0x99000000))
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+        )
         if (showTitle) Box(
             Modifier
                 .fillMaxSize()

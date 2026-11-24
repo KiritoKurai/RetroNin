@@ -28,6 +28,7 @@ import cat.kirito.retronin.data.SettingsRepository
 import cat.kirito.retronin.input.PadLayout
 import cat.kirito.retronin.skins.ConsoleSkin
 import cat.kirito.retronin.skins.SkinGeometry
+import cat.kirito.retronin.systems.GameSystem
 
 /** Mida real de la pantalla del mòbil (en dp, amb la proporció exacta). */
 @Composable
@@ -59,6 +60,7 @@ fun SkinMockup(
     landscape: Boolean = false,
     deviceSizeDp: Pair<Float, Float>? = null,   // per a proves; per defecte, el mòbil real
     screenLayout: String? = null,               // per a proves; per defecte, el de la configuració
+    system: GameSystem = GameSystem.NDS,
 ) {
     val real = rememberDeviceSizeDp()
     val (shortDp, longDp) = deviceSizeDp ?: real
@@ -82,10 +84,13 @@ fun SkinMockup(
                 val d = LocalDensity.current
                 val wPx = with(d) { maxWidth.toPx() }
                 val hPx = with(d) { maxHeight.toPx() }
-                val mode = screenLayout ?: settings.settings.value.let { if (landscape) it.landscapeScreens else it.portraitScreens }
-                val geometry = remember(wPx, hPx, mode) { SkinGeometry.compute(wPx, hPx, d.density, screenLayout = mode) }
+                val mode = if (!system.hasScreenLayouts) "single"
+                    else screenLayout ?: settings.settings.value.let { if (landscape) it.landscapeScreens else it.portraitScreens }
+                val geometry = remember(wPx, hPx, mode, system) {
+                    SkinGeometry.compute(wPx, hPx, d.density, screenLayout = mode, system = system)
+                }
                 val layout = remember(geometry, skin.id) {
-                    val key = PadLayout.storageKey(!landscape, mode)
+                    val key = PadLayout.storageKey(!landscape, mode, system.id)
                     PadLayout.fromJson(settings.loadPadLayout(key), geometry.defaultLayout(skin))
                 }
 
@@ -105,6 +110,7 @@ fun SkinMockup(
 private fun FakeGameScreens(g: SkinGeometry, mode: String) {
     Canvas(Modifier.fillMaxSize()) {
         val s = g.screen
+        if (mode == "single") { drawSunsetScene(s); return@Canvas }
         // Rectangles de la pantalla de dalt i la de baix segons la disposició
         val (top, bottom, extra) = if (g.isBigSmall) Triple(g.bigScreen!!, g.smallScreen!!, null) else when (mode) {
             "left-right" -> Triple(

@@ -127,7 +127,7 @@ fun SettingsScreen() {
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Header("Controls tàctils")
-            Text("Skin per defecte (cada joc pot tenir la seva)")
+            Text("Skin per defecte de la DS (les altres consoles en tenen una de pròpia, i cada joc pot tenir la seva)")
             SkinRow(selectedId = s.skinId, onSelect = { id -> repo.update { it.copy(skinId = id) } })
             Spacer(Modifier.height(4.dp))
             Text("Opacitat: ${(s.padOpacity * 100).toInt()}%")
@@ -147,8 +147,8 @@ fun SettingsScreen() {
                     FilterChip(s.filter == id, { repo.update { it.copy(filter = id) } }, { Text(label) })
                 }
             }
-            ScreensRow("Pantalles en vertical", s.portraitScreens, portrait = true) { v -> repo.update { it.copy(portraitScreens = v) } }
-            ScreensRow("Pantalles en horitzontal", s.landscapeScreens, portrait = false) { v -> repo.update { it.copy(landscapeScreens = v) } }
+            ScreensRow("Pantalles de la DS en vertical", s.portraitScreens, portrait = true) { v -> repo.update { it.copy(portraitScreens = v) } }
+            ScreensRow("Pantalles de la DS en horitzontal", s.landscapeScreens, portrait = false) { v -> repo.update { it.copy(landscapeScreens = v) } }
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Header("Partida")
@@ -160,11 +160,14 @@ fun SettingsScreen() {
             )
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            BiosSection()
+
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Header("Quant a")
             Text(
-                "RetroNin 0.5 · Programari lliure (GPL-3.0)\n" +
-                    "Emulació: melonDS (libretro) · Motor: LibretroDroid\n" +
-                    "No inclou cap joc ni BIOS.",
+                "RetroNin ${cat.kirito.retronin.BuildConfig.VERSION_NAME} · Programari lliure (GPL-3.0)\n" +
+                    "Emulació: melonDS DS, mGBA, Gambatte, FCEUmm, Snes9x i PCSX ReARMed (libretro)\n" +
+                    "Motor: LibretroDroid · No inclou cap joc ni BIOS.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -193,4 +196,42 @@ private fun ScreensRow(label: String, value: String, portrait: Boolean, onChange
             FilterChip(value == id, { onChange(id) }, { Text(l) })
         }
     }
+}
+
+/** BIOS opcionals: tot funciona sense, però amb les originals hi ha més compatibilitat. */
+@Composable
+private fun BiosSection() {
+    val context = LocalContext.current
+    var version by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val installed = remember(version) { cat.kirito.retronin.emu.Bios.installed(context) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        val msgs = uris.map { runCatching { cat.kirito.retronin.emu.Bios.import(context, it) }.getOrElse { e -> "Error: ${e.message}" } }
+        version++
+        android.widget.Toast.makeText(context, msgs.joinToString("\n"), android.widget.Toast.LENGTH_LONG).show()
+    }
+    Header("BIOS")
+    Text(
+        "No en cal cap: cada emulador porta una BIOS integrada i tots els jocs arrenquen sense res més. " +
+            "Si tens les teves BIOS originals de PlayStation o GBA, importa-les i es faran servir soles " +
+            "(alguns jocs de PlayStation hi funcionen millor).",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    listOf(cat.kirito.retronin.systems.GameSystem.PSX, cat.kirito.retronin.systems.GameSystem.GBA).forEach { sys ->
+        val mine = installed.filter { it.system == sys }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(sys.displayName)
+                Text(
+                    if (mine.isEmpty()) "BIOS integrada" else "Original: " + mine.joinToString { "${it.region} (${it.file})" },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (mine.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                )
+            }
+            if (mine.isNotEmpty()) androidx.compose.material3.TextButton(onClick = {
+                mine.forEach { cat.kirito.retronin.emu.Bios.remove(context, it) }; version++
+            }) { Text("Treure") }
+        }
+    }
+    OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Importar BIOS") }
 }

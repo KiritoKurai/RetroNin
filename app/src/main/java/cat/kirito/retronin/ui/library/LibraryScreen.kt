@@ -40,9 +40,12 @@ fun LibraryScreen(onOpenGame: (String) -> Unit) {
     val settings by remember { cat.kirito.retronin.data.SettingsRepository.get(context) }.settings.collectAsState()
     var query by remember { mutableStateOf("") }
     var onlyFavorites by remember { mutableStateOf(false) }
+    var system by remember { mutableStateOf<cat.kirito.retronin.systems.GameSystem?>(null) }
+    val systems = cat.kirito.retronin.systems.GameSystem.entries.filter { s -> games.any { it.system == s } }
 
     val filtered = games
         .filter { !onlyFavorites || it.favorite }
+        .filter { system == null || it.system == system }
         .filter { query.isBlank() || it.title.contains(query, true) || it.fileName.contains(query, true) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -58,9 +61,16 @@ fun LibraryScreen(onOpenGame: (String) -> Unit) {
             singleLine = true, shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         )
-        Row(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(!onlyFavorites, { onlyFavorites = false }, { Text("Tots · ${games.size}") })
-            FilterChip(onlyFavorites, { onlyFavorites = true }, { Text("Preferits") })
+        androidx.compose.foundation.lazy.LazyRow(
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item { FilterChip(!onlyFavorites && system == null, { onlyFavorites = false; system = null }, { Text("Tots · ${games.size}") }) }
+            item { FilterChip(onlyFavorites, { onlyFavorites = !onlyFavorites }, { Text("Preferits") }) }
+            if (systems.size > 1) items(systems.size) { i ->
+                val s = systems[i]
+                FilterChip(system == s, { system = if (system == s) null else s }, { Text(s.shortName) })
+            }
         }
         LazyVerticalGrid(
             columns = GridCells.Adaptive(cat.kirito.retronin.ui.components.coverWidth(settings.coverSize)),

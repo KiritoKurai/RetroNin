@@ -84,7 +84,7 @@ fun GameDetailScreen(gameId: String, onBack: () -> Unit) {
     val games by library.games.collectAsState()
     val game = games.firstOrNull { it.id == gameId } ?: return
     val skinVersion by settingsRepo.gameSkinVersion.collectAsState()
-    val selectedSkin = remember(skinVersion, gameId) { settingsRepo.gameSkin(gameId) }
+    val selectedSkin = remember(skinVersion, gameId) { settingsRepo.gameSkin(gameId, game.system) }
     var category by remember { mutableStateOf<SkinCategory?>(null) }
     var landscapePreview by remember { mutableStateOf(false) }
     var askResume by remember { mutableStateOf(false) }
@@ -147,7 +147,7 @@ fun GameDetailScreen(gameId: String, onBack: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("APARENÇA", letterSpacing = 2.sp, style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                        Text("${Skins.all.size} per a aquest sistema", color = MaterialTheme.colorScheme.primary,
+                        Text("${Skins.all.size} skins", color = MaterialTheme.colorScheme.primary,
                             style = MaterialTheme.typography.bodyMedium)
                     }
                     Spacer(Modifier.height(10.dp))
@@ -166,7 +166,7 @@ fun GameDetailScreen(gameId: String, onBack: () -> Unit) {
             }
 
             items(skins, key = { it.id }) { skin ->
-                SkinCard(skin, selected = skin.id == selectedSkin, landscape = landscapePreview) {
+                SkinCard(skin, selected = skin.id == selectedSkin, landscape = landscapePreview, system = game.system) {
                     settingsRepo.setGameSkin(game.id, skin.id)
                 }
             }
@@ -262,7 +262,10 @@ private fun RoundIcon(onClick: () -> Unit, content: @Composable () -> Unit) {
 
 /** Targeta d'una skin: el mòbil tal com es veurà en jugar. */
 @Composable
-private fun SkinCard(skin: ConsoleSkin, selected: Boolean, landscape: Boolean, onClick: () -> Unit) {
+private fun SkinCard(
+    skin: ConsoleSkin, selected: Boolean, landscape: Boolean,
+    system: cat.kirito.retronin.systems.GameSystem, onClick: () -> Unit,
+) {
     val accent = MaterialTheme.colorScheme.primary
     Column(
         Modifier
@@ -277,7 +280,7 @@ private fun SkinCard(skin: ConsoleSkin, selected: Boolean, landscape: Boolean, o
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box {
-            SkinMockup(skin, Modifier.fillMaxWidth(if (landscape) 1f else 0.82f), landscape = landscape)
+            SkinMockup(skin, Modifier.fillMaxWidth(if (landscape) 1f else 0.82f), landscape = landscape, system = system)
             if (selected) {
                 Box(
                     Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8).dp).size(28.dp).clip(CircleShape).background(accent),

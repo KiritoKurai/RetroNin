@@ -119,7 +119,7 @@ fun PauseMenu(
                             MenuAction(Icons.AutoMirrored.Filled.ExitToApp, "Desar i sortir", onQuit)
                         }
                         1 -> SlotsSection(saves, onSaveState, onLoadState)
-                        2 -> AppearanceSection(settings, skinId, portrait, onSkin, onOpacity, onFilter, onScreens)
+                        2 -> AppearanceSection(settings, skinId, portrait, onSkin, onOpacity, onFilter, onScreens, game.system)
                     }
                 }
             }
@@ -175,10 +175,11 @@ private fun AppearanceSection(
     onOpacity: (Float) -> Unit,
     onFilter: (String) -> Unit,
     onScreens: (String) -> Unit,
+    system: cat.kirito.retronin.systems.GameSystem,
 ) {
     Text("Skin per a aquest joc", style = MaterialTheme.typography.labelLarge)
     Spacer(Modifier.height(8.dp))
-    SkinRow(selectedId = skinId, onSelect = onSkin)
+    SkinRow(selectedId = skinId, onSelect = onSkin, system = system)
 
     Spacer(Modifier.height(16.dp))
     Text("Opacitat: ${(settings.padOpacity * 100).toInt()}%", style = MaterialTheme.typography.labelLarge)
@@ -191,6 +192,7 @@ private fun AppearanceSection(
         }
     }
 
+    if (!system.hasScreenLayouts) return
     Spacer(Modifier.height(12.dp))
     Text(
         "Pantalles (${if (portrait) "vertical" else "horitzontal"})",
@@ -212,7 +214,11 @@ fun screenOptions(portrait: Boolean): List<Pair<String, String>> =
 
 /** Fila horitzontal de skins amb una miniatura real de cada una. */
 @Composable
-fun SkinRow(selectedId: String, onSelect: (String) -> Unit) {
+fun SkinRow(
+    selectedId: String,
+    onSelect: (String) -> Unit,
+    system: cat.kirito.retronin.systems.GameSystem = cat.kirito.retronin.systems.GameSystem.NDS,
+) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         items(Skins.all, key = { it.id }) { skin ->
             Column(
@@ -227,7 +233,7 @@ fun SkinRow(selectedId: String, onSelect: (String) -> Unit) {
                     .clickable { onSelect(skin.id) }
                     .padding(6.dp),
             ) {
-                SkinMockup(skin, Modifier.width(64.dp))
+                SkinMockup(skin, Modifier.width(64.dp), system = system)
                 Spacer(Modifier.height(4.dp))
                 Text(skin.name, style = MaterialTheme.typography.labelSmall)
             }

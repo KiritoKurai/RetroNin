@@ -13,6 +13,8 @@ enum class PadControl(val label: String, val keyCode: Int?, val baseSizeDp: Floa
     Y("Y", KeyEvent.KEYCODE_BUTTON_Y, 60f),
     L("L", KeyEvent.KEYCODE_BUTTON_L1, 34f, aspect = 3.1f),
     R("R", KeyEvent.KEYCODE_BUTTON_R1, 34f, aspect = 3.1f),
+    L2("L2", KeyEvent.KEYCODE_BUTTON_L2, 34f, aspect = 3.1f),
+    R2("R2", KeyEvent.KEYCODE_BUTTON_R2, 34f, aspect = 3.1f),
     START("START", KeyEvent.KEYCODE_BUTTON_START, 30f),
     SELECT("SELECT", KeyEvent.KEYCODE_BUTTON_SELECT, 30f),
     MENU("Menú", null, 34f),
@@ -51,9 +53,10 @@ data class PadLayout(val items: List<PadItem>) {
     }.toString()
 
     companion object {
-        /** Clau on es desa la distribució personalitzada (una per orientació i disposició de pantalles). */
-        fun storageKey(portrait: Boolean, screenLayout: String) =
-            (if (!portrait && screenLayout == "hybrid-top") "v6_" else "v5_") +
+        /** Clau on es desa la distribució personalitzada (una per consola, orientació i disposició de pantalles). */
+        fun storageKey(portrait: Boolean, screenLayout: String, systemId: String = "nds") =
+            if (systemId != "nds") "v1_${systemId}_" + (if (portrait) "portrait" else "landscape")
+            else (if (!portrait && screenLayout == "hybrid-top") "v6_" else "v5_") +
                 (if (portrait) "portrait" else "landscape") + "_" + screenLayout
 
         fun fromJson(json: String?, fallback: PadLayout): PadLayout {
