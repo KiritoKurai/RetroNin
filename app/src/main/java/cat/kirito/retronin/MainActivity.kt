@@ -88,7 +88,7 @@ fun AppRoot(startRoute: String = "home") {
                     }
 
                     AnimatedVisibility(
-                        visible = route == null || tabs.any { it.route == route },
+                        visible = tabs.any { it.route == (route ?: startRoute) },
                         enter = slideInVertically { it }, exit = slideOutVertically { it },
                         modifier = Modifier.align(Alignment.BottomCenter),
                     ) {

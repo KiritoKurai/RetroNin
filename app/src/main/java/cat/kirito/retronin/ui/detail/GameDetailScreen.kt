@@ -126,6 +126,7 @@ fun GameDetailScreen(gameId: String, onBack: () -> Unit) {
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Hero(gameTitle = game.title, systemName = game.system.displayName, favorite = game.favorite,
+                    hasCover = !game.cover.isNullOrEmpty(),
                     cover = { GameCover(game, Modifier.fillMaxSize()) },
                     onBack = onBack, onFavorite = { library.toggleFavorite(game.id) })
             }
@@ -206,12 +207,22 @@ fun GameDetailScreen(gameId: String, onBack: () -> Unit) {
 
 @Composable
 private fun Hero(
-    gameTitle: String, systemName: String, favorite: Boolean,
+    gameTitle: String, systemName: String, favorite: Boolean, hasCover: Boolean,
     cover: @Composable () -> Unit, onBack: () -> Unit, onFavorite: () -> Unit,
 ) {
     Box(Modifier.fillMaxWidth().height(300.dp).padding(horizontal = 0.dp)) {
         // Caràtula desenfocada de fons
-        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)).blur(18.dp)) { cover() }
+        if (hasCover) {
+            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)).blur(18.dp)) { cover() }
+        } else {
+            // sense caràtula: un degradat amb el color principal en lloc d'una imatge borrosa
+            val accent = MaterialTheme.colorScheme.primary
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.radialGradient(listOf(accent.copy(alpha = 0.35f), Color.Transparent), radius = 900f)
+                )
+            )
+        }
         Box(
             Modifier.fillMaxSize()
                 .background(Brush.verticalGradient(0f to Color(0x66000000), 1f to MaterialTheme.colorScheme.background))
