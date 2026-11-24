@@ -1,6 +1,8 @@
 package cat.kirito.retronin
 
 import android.os.Bundle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -62,6 +64,20 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent { RetroNinTheme { AppRoot() } }
+    }
+
+    /** En obrir o tornar a l'app, busca jocs nous a la carpeta (sense haver de reescanejar a mà). */
+    override fun onResume() {
+        super.onResume()
+        val folder = cat.kirito.retronin.data.SettingsRepository.get(this).settings.value.romFolderUri
+        lifecycleScope.launch {
+            val added = runCatching { cat.kirito.retronin.data.LibraryRepository.get(this@MainActivity).autoScan(folder) }
+                .getOrDefault(0)
+            if (added > 0) android.widget.Toast.makeText(
+                this@MainActivity, if (added == 1) "1 joc nou a la biblioteca" else "$added jocs nous a la biblioteca",
+                android.widget.Toast.LENGTH_SHORT,
+            ).show()
+        }
     }
 }
 

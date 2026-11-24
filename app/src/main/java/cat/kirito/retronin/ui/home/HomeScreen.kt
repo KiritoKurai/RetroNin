@@ -88,9 +88,7 @@ fun HomeScreen(onOpenGame: (String) -> Unit, onOpenLibrary: () -> Unit) {
     val settings by settingsRepo.settings.collectAsState()
     val pickFolder = rememberFolderPicker()
 
-    LaunchedEffect(settings.romFolderUri) {
-        settings.romFolderUri?.let { runCatching { library.scan(Uri.parse(it)) } }
-    }
+    // La carpeta es revisa sola en obrir l'app (MainActivity.onResume)
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         // Capçalera

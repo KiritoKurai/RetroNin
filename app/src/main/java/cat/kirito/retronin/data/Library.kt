@@ -76,10 +76,25 @@ class LibraryRepository private constructor(private val context: Context) {
         persist()
     }
 
-    /** Escaneja recursivament la carpeta triada (SAF) buscant fitxers .nds. */
-    suspend fun scan(treeUri: Uri): Unit = withContext(Dispatchers.IO) {
-        if (_scanning.value) return@withContext   // ja n'hi ha un en marxa
-        _scanning.value = true
+    private var lastScan = 0L
+
+    /**
+     * Revisió automàtica en obrir o tornar a l'app: només si fa una estona de l'última.
+     * Retorna quants jocs nous ha trobat.
+     */
+    suspend fun autoScan(folder: String?): Int {
+        if (folder == null || System.currentTimeMillis() - lastScan < 15_000) return 0
+        // si la biblioteca és buida, sí que mostrem la barra (és el primer escaneig)
+        return scan(Uri.parse(folder), quiet = _games.value.isNotEmpty())
+    }
+
+    /** Escaneja recursivament la carpeta triada (SAF). Retorna quants jocs nous hi ha. */
+    suspend fun scan(treeUri: Uri, quiet: Boolean = false): Int = withContext(Dispatchers.IO) {
+        if (_scanning.value) return@withContext 0   // ja n'hi ha un en marxa
+        lastScan = System.currentTimeMillis()
+        // l'escaneig automàtic no mostra la barra de progrés (no molesta)
+        if (!quiet) _scanning.value = true
+        var added = 0
         try {
             val previous = _games.value.associateBy { it.id }
             val found = mutableListOf<Game>()
@@ -113,13 +128,25 @@ class LibraryRepository private constructor(private val context: Context) {
                     }
                     val byName = files.associateBy { it.name.lowercase() }
                     fun docUri(e: Entry) = DocumentsContract.buildDocumentUriUsingTree(treeUri, e.id)
+                    // Jocs que ja coneixíem i no han canviat: no cal tornar-los a llegir (escaneig ràpid)
+                    fun known(e: Entry) = previous[sha1(docUri(e).toString())]?.takeIf { it.size == e.size }
                     // pistes dels .cue d'aquesta carpeta: no són jocs per si soles
                     val cues = files.filter { it.name.endsWith(".cue", ignoreCase = true) }
-                        .associateWith { cue -> cueTracks(docUri(cue)).mapNotNull { byName[it.lowercase()] } }
+                        .associateWith { cue ->
+                            val names = known(cue)?.extras?.map { it.name } ?: cueTracks(docUri(cue))
+                            names.mapNotNull { byName[it.lowercase()] }
+                        }
                     val tracks = cues.values.flatten().map { it.name.lowercase() }.toSet()
                     // BIOS d'arcade de la carpeta (neogeo.zip...): s'han de copiar al costat de cada joc
                     val arcadeBios = files.filter { it.name.lowercase() in ARCADE_BIOS }
                     for (f in files) {
+                        known(f)?.let { old ->
+                            // ràpid: ja el teníem; només refresquem els fitxers que l'acompanyen
+                            val ex = (cues[f] ?: if (old.system == GameSystem.ARCADE) arcadeBios else null)
+                                ?.map { e -> GameFile(e.name, docUri(e).toString(), e.size) } ?: old.extras
+                            if (!(cues.containsKey(f) && ex.isEmpty())) found += old.copy(extras = ex)
+                            continue
+                        }
                         var zipEntry: String? = null
                         var system = if (f.name.endsWith(".zip", ignoreCase = true)) {
                             if (f.name.lowercase() in ARCADE_BIOS) continue
@@ -142,8 +169,8 @@ class LibraryRepository private constructor(private val context: Context) {
                         }
                         val id = sha1(uri.toString())
                         val old = previous[id]
-                        found += if (old != null && old.size == f.size) old.copy(extras = extras, systemId = system.id, zipEntry = zipEntry)
-                        else buildGame(id, uri, f.name, f.size, old, extras, system).copy(zipEntry = zipEntry)
+                        if (old == null) added++
+                        found += buildGame(id, uri, f.name, f.size, old, extras, system).copy(zipEntry = zipEntry)
                     }
                 }
             }
@@ -157,6 +184,7 @@ class LibraryRepository private constructor(private val context: Context) {
         } finally {
             _scanning.value = false
         }
+        added
     }
 
     private val covers = CoverResolver(context)
