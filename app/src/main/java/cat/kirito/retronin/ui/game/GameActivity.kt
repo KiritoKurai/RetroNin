@@ -301,9 +301,13 @@ class GameActivity : ComponentActivity() {
             retroView.getGLRetroErrors().collect { code ->
                 val msg = when (code) {
                     GLRetroView.ERROR_LOAD_LIBRARY -> "No s'ha pogut carregar l'emulador de ${game.system.displayName}"
-                    GLRetroView.ERROR_LOAD_GAME -> if (game.system == GameSystem.PSX)
-                        "No s'ha pogut obrir el joc. Comprova que els fitxers .bin del .cue siguin a la mateixa carpeta."
-                    else "No s'ha pogut obrir el joc. Comprova que el fitxer no estigui malmès."
+                    GLRetroView.ERROR_LOAD_GAME -> when {
+                        game.fileName.endsWith(".cue", true) ->
+                            "No s'ha pogut obrir el joc. Comprova que els fitxers .bin del .cue siguin a la mateixa carpeta."
+                        game.system == GameSystem.PSX || game.system == GameSystem.PSP || game.system == GameSystem.SEGACD ->
+                            "No s'ha pogut obrir el joc com a ${game.system.displayName}. Si és d'una altra consola, canvia-la a la fitxa del joc."
+                        else -> "No s'ha pogut obrir el joc. Comprova que el fitxer no estigui malmès."
+                    }
                     GLRetroView.ERROR_GL_NOT_COMPATIBLE -> "Aquest mòbil no és compatible amb el renderitzador"
                     GLRetroView.ERROR_SERIALIZATION -> "La partida desada no és compatible"
                     else -> "L'emulador s'ha aturat inesperadament"

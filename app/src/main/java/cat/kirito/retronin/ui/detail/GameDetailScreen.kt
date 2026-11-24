@@ -68,6 +68,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cat.kirito.retronin.data.LibraryRepository
+import kotlinx.coroutines.launch
 import cat.kirito.retronin.data.SettingsRepository
 import cat.kirito.retronin.emu.Saves
 import cat.kirito.retronin.skins.ConsoleSkin
@@ -92,6 +93,7 @@ fun GameDetailScreen(gameId: String, onBack: () -> Unit) {
     var askResume by remember { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
     val saves = remember(game.saveName) { Saves(context, game.saveName) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val hasAuto = remember(refresh, game.saveName) { Saves.hasAutoState(context, game.saveName) }
 
     // Importar / exportar partides d'altres emuladors
@@ -140,6 +142,34 @@ fun GameDetailScreen(gameId: String, onBack: () -> Unit) {
                     }
                     OutlinedButton(onClick = { exporter.launch("${game.saveName}.sav") }) {
                         Icon(Icons.Default.Upload, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Exportar")
+                    }
+                }
+            }
+
+            // Discos (.chd, .iso...): si s'ha detectat malament la consola, es pot canviar a mà
+            val ext = game.fileName.substringAfterLast('.', "").lowercase()
+            if (ext in setOf("chd", "cue", "pbp", "iso", "cso")) item(span = { GridItemSpan(maxLineSpan) }) {
+                var open by remember { mutableStateOf(false) }
+                val options = listOf(
+                    cat.kirito.retronin.systems.GameSystem.PSX,
+                    cat.kirito.retronin.systems.GameSystem.PSP,
+                    cat.kirito.retronin.systems.GameSystem.SEGACD,
+                )
+                Box {
+                    OutlinedButton(onClick = { open = true }) { Text("Consola: ${game.system.displayName}") }
+                    androidx.compose.material3.DropdownMenu(open, { open = false }) {
+                        options.forEach { sys ->
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(sys.displayName) },
+                                onClick = {
+                                    open = false
+                                    if (sys != game.system) {
+                                        library.setSystem(game.id, sys)
+                                        scope.launch { library.resolveCovers() }
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }

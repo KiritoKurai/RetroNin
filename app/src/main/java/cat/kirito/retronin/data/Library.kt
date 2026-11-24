@@ -164,6 +164,7 @@ class LibraryRepository private constructor(private val context: Context) {
                         val extras = (cues[f] ?: if (system == GameSystem.ARCADE) arcadeBios else emptyList())
                             .map { e -> GameFile(e.name, docUri(e).toString(), e.size) }
                         if (f.name.endsWith(".pbp", ignoreCase = true) && isPspPbp(uri)) system = GameSystem.PSP
+                        if (f.name.endsWith(".chd", ignoreCase = true) && isDvdChd(uri)) system = GameSystem.PSP
                         if (cues.containsKey(f)) {
                             if (extras.isEmpty()) continue        // .cue sense pistes: no es pot jugar
                             if (isSegaCd(Uri.parse(extras.first().uri))) system = GameSystem.SEGACD
@@ -288,6 +289,39 @@ class LibraryRepository private constructor(private val context: Context) {
             }
         }
     }.getOrNull()
+
+    /**
+     * Un .chd pot ser un CD (PS1) o un DVD/UMD (PSP). Es mira la primera etiqueta de
+     * metadades de la capçalera: "DVD " vol dir PSP.
+     */
+    private fun isDvdChd(uri: Uri): Boolean = runCatching {
+        context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+            java.io.FileInputStream(pfd.fileDescriptor).channel.use { ch ->
+                val head = java.nio.ByteBuffer.allocate(124).order(java.nio.ByteOrder.BIG_ENDIAN)
+                while (head.hasRemaining() && ch.read(head) > 0) {}
+                val magic = String(head.array(), 0, 8, Charsets.ISO_8859_1)
+                if (magic != "MComprHD") return@use false
+                val version = head.getInt(12)
+                val metaOffset = when (version) { 5 -> head.getLong(48); 4, 3 -> head.getLong(36); else -> return@use false }
+                if (metaOffset <= 0 || metaOffset >= ch.size()) return@use false
+                // recorre la cadena de metadades buscant l'etiqueta DVD
+                var off = metaOffset
+                repeat(16) {
+                    if (off <= 0 || off >= ch.size()) return@use false
+                    val m = java.nio.ByteBuffer.allocate(16).order(java.nio.ByteOrder.BIG_ENDIAN)
+                    ch.position(off); while (m.hasRemaining() && ch.read(m) > 0) {}
+                    val tag = String(m.array(), 0, 4, Charsets.ISO_8859_1)
+                    if (tag == "DVD ") return@use true
+                    if (tag.startsWith("CH")) return@use false   // pistes de CD
+                    off = m.getLong(8)
+                }
+                false
+            }
+        } ?: false
+    }.getOrDefault(false)
+
+    /** Canvia a mà la consola d'un joc (p. ex. un disc que s'ha detectat malament). */
+    fun setSystem(id: String, system: GameSystem) = mutate(id) { it.copy(systemId = system.id, cover = null) }
 
     /** Els discos de Mega CD porten "SEGADISCSYSTEM" a l'inici de la primera pista. */
     private fun isSegaCd(track: Uri): Boolean = runCatching {
