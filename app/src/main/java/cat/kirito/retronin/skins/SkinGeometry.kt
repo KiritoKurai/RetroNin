@@ -54,7 +54,9 @@ data class SkinGeometry(
 
     /** Cert si el punt (px) cau sobre el marc negre (per triar l'estil del botó d'avançar). */
     fun isOnHousing(x: Float, y: Float): Boolean =
-        if (portrait) y < screen.bottom else x > screen.left - pad && x < screen.right + pad && y < screen.bottom
+        if (portrait) y < screen.bottom
+        else if (deadZone?.contains(androidx.compose.ui.geometry.Offset(x, y)) == true) false
+        else x > screen.left - pad && x < screen.right + pad && y < screen.bottom
 
 
     fun defaultLayout(skin: ConsoleSkin? = null): PadLayout {
