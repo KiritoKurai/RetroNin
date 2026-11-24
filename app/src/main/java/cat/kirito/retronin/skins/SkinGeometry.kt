@@ -34,14 +34,18 @@ data class SkinGeometry(
      */
     val smallScreen: Rect?
         get() = when (mode) {
-            "hybrid-top" -> Rect(screen.left + screen.width * 2f / 3f, screen.top + screen.height / 2f, screen.right, screen.bottom)
+            // RetroNin redibuixa la tàctil a dalt a la dreta (LibretroDroid modificat)
+            "hybrid-top" -> Rect(screen.left + screen.width * 2f / 3f, screen.top, screen.right, screen.top + screen.height / 2f)
             "largescreen-top" -> Rect(screen.left + screen.width * 2f / 3f, screen.top + screen.height / 4f, screen.right, screen.top + screen.height * 3f / 4f)
             else -> null
         }
 
-    /** Racó buit de la imatge (a sobre de la pantalla petita): s'hi posa la carcassa i botons. */
+    /** Racó buit de la columna dreta (fora de la pantalla petita): hi va la carcassa. */
     val deadZone: Rect?
-        get() = smallScreen?.let { Rect(it.left, screen.top, screen.right, it.top) }
+        get() = smallScreen?.let {
+            if (it.top > screen.top + 1f) Rect(it.left, screen.top, screen.right, it.top)
+            else Rect(it.left, it.bottom, screen.right, screen.bottom)
+        }
 
     /** Marge del marc negre al voltant de les pantalles. */
     val pad: Float get() = if (portrait) width * 0.022f else height * 0.03f

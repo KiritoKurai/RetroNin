@@ -78,7 +78,7 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
 
     // Motor d'emulació (frontend libretro per a Android, GPL-3.0)
-    implementation("com.github.Swordfish90:LibretroDroid:0.14.0")
+    implementation(project(":libretrodroid"))
 
     testImplementation("junit:junit:4.13.2")
 }

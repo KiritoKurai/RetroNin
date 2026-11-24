@@ -104,6 +104,9 @@ class SkinPainter private constructor(context: Context) {
         // Placa fosca darrere dels controls (comandament de 8 bits)
         if (skin.panel != null) drawPanel(cv, skin, g)
 
+        // Racó de carcassa al costat de la pantalla tàctil: reixeta d'altaveu integrada
+        g.deadZone?.let { drawCornerGrill(cv, skin, g, it) }
+
         // 3) Canal de SELECT / START
         if (layout != null && skin.pillStyle == PillStyle.GROOVE) drawGroove(cv, skin, g, layout)
 
@@ -144,6 +147,21 @@ class SkinPainter private constructor(context: Context) {
             return p
         }
         return hole
+    }
+
+    private fun drawCornerGrill(cv: Canvas, skin: ConsoleSkin, g: SkinGeometry, z: androidx.compose.ui.geometry.Rect) {
+        val d = g.density
+        val cols = 6; val rows = 4
+        val gap = min(z.width / (cols + 4), z.height / (rows + 4)).coerceAtMost(11 * d)
+        val r = gap * 0.2f
+        val x0 = z.center.x - gap * (cols - 1) / 2f
+        val y0 = z.center.y + g.pad * 0.5f - gap * (rows - 1) / 2f
+        val hole = opaque(shade(skin.bodyBottom.toArgb(), -0.35f))
+        for (row in 0 until rows) for (c in 0 until cols) {
+            val x = x0 + c * gap; val y = y0 + row * gap
+            fill.color = 0x55FFFFFF; cv.drawCircle(x, y + 0.7f * d, r, fill)
+            fill.color = hole; cv.drawCircle(x, y, r, fill)
+        }
     }
 
     private fun housingPath(g: SkinGeometry): Path {

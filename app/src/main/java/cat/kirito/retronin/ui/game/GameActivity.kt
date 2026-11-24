@@ -233,6 +233,9 @@ class GameActivity : ComponentActivity() {
     private fun startEmulator(romPath: String) {
         val settings = settingsRepo.settings.value
 
+        // Disposició híbrida: la pantalla tàctil es dibuixa a dalt a la dreta
+        com.swordfish.libretrodroid.LibretroDroid.setSplitHybrid(runningMode == "hybrid-top")
+
         val data = GLRetroViewData(this).apply {
             coreFilePath = MelonDs.CORE_LIB
             gameFilePath = romPath
