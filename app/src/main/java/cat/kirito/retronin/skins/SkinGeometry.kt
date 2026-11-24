@@ -1,14 +1,17 @@
 package cat.kirito.retronin.skins
 
 import androidx.compose.ui.geometry.Rect
+import cat.kirito.retronin.emu.MelonDs
 import cat.kirito.retronin.input.PadControl
 import cat.kirito.retronin.input.PadItem
 import cat.kirito.retronin.input.PadLayout
-import cat.kirito.retronin.systems.GameSystem
+import kotlin.math.max
+import kotlin.math.min
 
 /**
  * Geometria de la consola dibuixada: on va la imatge del joc i on van els
  * controls per defecte, calculat a partir de la mida real de la pantalla (px).
+ * Prioritat: que la imatge del joc sigui tan gran com es pugui.
  */
 data class SkinGeometry(
     val width: Float,
@@ -18,7 +21,7 @@ data class SkinGeometry(
     val density: Float,
 ) {
     /** Marge del marc negre al voltant de les pantalles. */
-    val pad: Float get() = if (portrait) width * 0.028f else height * 0.035f
+    val pad: Float get() = if (portrait) width * 0.022f else height * 0.03f
 
     /** Rectangle del joc normalitzat (0..1), per al viewport de LibretroDroid. */
     val normalizedScreen: android.graphics.RectF
@@ -28,7 +31,7 @@ data class SkinGeometry(
 
     /** Cert si el punt (px) cau sobre el marc negre (per triar l'estil del botó d'avançar). */
     fun isOnHousing(x: Float, y: Float): Boolean =
-        if (portrait) y < screen.top + screen.height / 2 else x > screen.left - pad && x < screen.right + pad
+        if (portrait) y < screen.top else x > screen.left - pad && x < screen.right + pad && y < screen.top
 
     fun defaultLayout(skin: ConsoleSkin? = null): PadLayout {
         val base = if (portrait) portraitLayout() else landscapeLayout()
@@ -49,34 +52,46 @@ data class SkinGeometry(
     }
 
     /** Crea un element amb la mida desitjada en px (amplada). */
-    private fun item(c: PadControl, x: Float, y: Float, widthPx: Float) =
-        PadItem(c, (x / width), (y / height), widthPx / (c.baseSizeDp * density))
+    private fun item(c: PadControl, x: Float, y: Float, widthPx: Float, aspect: Float? = null) =
+        PadItem(c, x / width, y / height, widthPx / (c.baseSizeDp * density), aspect = aspect)
 
     private fun portraitLayout(): PadLayout {
         val w = width
+        val dp = density
         val regionTop = screen.bottom + pad
         val regionH = height - regionTop
-        val cy = regionTop + regionH * 0.43f
-        val d = w * 0.128f                 // distància del rombe ABXY
-        val btn = w * 0.152f               // diàmetre (amb marge per a l'ombra)
-        val acx = w * 0.735f
-        val gy = height - regionH * 0.1f   // fila de SELECT / START
+
+        // Pestanyes L / R: amples, a les cantonades superiors de la zona de controls
+        val tabW = w * 0.22f
+        val tabH = tabW * 0.32f
+        val tabY = regionTop + max(10 * dp, regionH * 0.03f) + tabH / 2
+
+        val bottomY = height - max(regionH * 0.09f, 24 * dp)
+        val top = tabY + tabH / 2
+        val bottom = bottomY - 22 * dp
+        val avail = bottom - top
+        val cy = (top + bottom) / 2
+        val dpadSize = min(w * 0.37f, avail * 0.95f)
+        val d = min(w * 0.125f, avail * 0.31f)
+        val btn = d * 1.2f
+        val acx = w * 0.74f
         val gw = w * 0.36f
-        val tabW = w * 0.085f
-        val tabY = screen.top + screen.height * 0.62f + tabW * 3.1f / 2
+
+        val fastOnTop = screen.top > 34 * dp
         return PadLayout(
             listOf(
-                item(PadControl.DPAD, w * 0.255f, cy, w * 0.385f),
+                item(PadControl.DPAD, w * 0.255f, cy, dpadSize),
                 item(PadControl.X, acx, cy - d, btn),
                 item(PadControl.Y, acx - d, cy, btn),
                 item(PadControl.A, acx + d, cy, btn),
                 item(PadControl.B, acx, cy + d, btn),
-                item(PadControl.L, -w * 0.016f + tabW / 2, tabY, tabW),
-                item(PadControl.R, w + w * 0.016f - tabW / 2, tabY, tabW),
-                item(PadControl.SELECT, w / 2 - gw * 0.33f, gy, w * 0.082f),
-                item(PadControl.MENU, w / 2, gy, w * 0.094f),
-                item(PadControl.START, w / 2 + gw * 0.33f, gy, w * 0.082f),
-                item(PadControl.FAST, w * 0.9f, screen.top / 2, w * 0.085f),
+                item(PadControl.L, w * 0.15f, tabY, tabW, aspect = 0.32f),
+                item(PadControl.R, w * 0.85f, tabY, tabW, aspect = 0.32f),
+                item(PadControl.SELECT, w / 2 - gw * 0.33f, bottomY, w * 0.08f),
+                item(PadControl.MENU, w / 2, bottomY, w * 0.092f),
+                item(PadControl.START, w / 2 + gw * 0.33f, bottomY, w * 0.08f),
+                if (fastOnTop) item(PadControl.FAST, w * 0.9f, screen.top / 2, min(w * 0.08f, screen.top * 0.85f))
+                else item(PadControl.FAST, w * 0.5f, tabY, w * 0.08f),
             )
         )
     }
@@ -87,47 +102,51 @@ data class SkinGeometry(
         val lx = side / 2
         val rx = width - side / 2
         val cy = h * 0.56f
-        val d = minOf(side * 0.24f, h * 0.15f)
-        val btn = d * 1.17f
-        val tabW = minOf(side * 0.14f, h * 0.085f)
+        val d = min(side * 0.24f, h * 0.14f)
+        val btn = d * 1.2f
+        val tabW = side * 0.62f
+        val tabY = h * 0.05f + tabW * 0.3f / 2
+        val small = min(btn * 0.62f, side * 0.17f)
+        val rowY = h * 0.9f
         return PadLayout(
             listOf(
-                item(PadControl.DPAD, lx, cy, minOf(side * 0.72f, h * 0.46f)),
+                item(PadControl.DPAD, lx, cy, min(side * 0.74f, h * 0.44f)),
                 item(PadControl.X, rx, cy - d, btn),
                 item(PadControl.Y, rx - d, cy, btn),
                 item(PadControl.A, rx + d, cy, btn),
                 item(PadControl.B, rx, cy + d, btn),
-                item(PadControl.L, -tabW * 0.2f + tabW / 2, h * 0.2f, tabW),
-                item(PadControl.R, width + tabW * 0.2f - tabW / 2, h * 0.2f, tabW),
-                item(PadControl.SELECT, lx - side * 0.12f, h * 0.91f, btn * 0.55f),
-                item(PadControl.MENU, lx + side * 0.12f, h * 0.91f, btn * 0.62f),
-                item(PadControl.FAST, rx - side * 0.12f, h * 0.91f, btn * 0.6f),
-                item(PadControl.START, rx + side * 0.12f, h * 0.91f, btn * 0.55f),
+                item(PadControl.L, lx, tabY, tabW, aspect = 0.3f),
+                item(PadControl.R, rx, tabY, tabW, aspect = 0.3f),
+                item(PadControl.SELECT, lx - side * 0.2f, rowY, small),
+                item(PadControl.MENU, lx + side * 0.2f, rowY, small * 1.1f),
+                item(PadControl.FAST, rx - side * 0.2f, rowY, small * 1.1f),
+                item(PadControl.START, rx + side * 0.2f, rowY, small),
             )
         )
     }
 
     companion object {
-        fun compute(
-            width: Float, height: Float, density: Float,
-            system: GameSystem = GameSystem.NDS, sideBySide: Boolean = false,
-        ): SkinGeometry {
+        /** @param screenLayout disposició del nucli: "top-bottom", "left-right" o "hybrid-top". */
+        fun compute(width: Float, height: Float, density: Float, screenLayout: String = "top-bottom"): SkinGeometry {
             val portrait = height >= width
-            // Amb les pantalles costat a costat la imatge és el doble d'ampla
-            val aspect = if (sideBySide) system.screenAspect * 4f else system.screenAspect
+            val aspect = MelonDs.aspectFor(screenLayout)
 
             val screen = if (portrait) {
-                var w = width * (if (sideBySide) 0.94f else 0.82f)
+                // Tan ample com es pugui; deixem un terç llarg per als controls
+                var w = width * 0.96f
                 var h = w / aspect
-                val maxH = height * 0.56f
+                val maxH = height * 0.62f
                 if (h > maxH) { h = maxH; w = h * aspect }
-                val top = height * 0.075f
+                val top = max(height * 0.05f, 30 * density)
                 Rect((width - w) / 2, top, (width + w) / 2, top + h)
             } else {
-                var h = height * 0.93f
-                var w = h * aspect
-                val maxW = width * 0.56f
-                if (w > maxW) { w = maxW; h = w / aspect }
+                // Laterals justos per a la creu i els botons; la resta per al joc
+                val side = min(max(width * 0.17f, 140 * density), width * 0.3f)
+                val pad = height * 0.03f
+                var w = width - 2 * (side + pad)
+                var h = w / aspect
+                val maxH = height * 0.94f
+                if (h > maxH) { h = maxH; w = h * aspect }
                 val top = (height - h) / 2
                 Rect((width - w) / 2, top, (width + w) / 2, top + h)
             }

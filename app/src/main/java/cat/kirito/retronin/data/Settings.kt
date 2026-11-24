@@ -9,11 +9,11 @@ import kotlinx.coroutines.flow.asStateFlow
 /** Preferències globals de l'app. Totes funcionen sense cap pagament: tot és desbloquejat. */
 data class AppSettings(
     val romFolderUri: String? = null,
-    val skinId: String = "blanca",
+    val skinId: String = "lite_polar",
     val padOpacity: Float = 0.85f,
     val haptics: Boolean = true,
     val portraitScreens: String = "top-bottom",
-    val landscapeScreens: String = "top-bottom",
+    val landscapeScreens: String = "hybrid-top",
     val autoSaveOnExit: Boolean = true,
     val fastForwardSpeed: Int = 2,
     val filter: String = "sharp", // sharp | smooth | lcd | upscale
@@ -26,16 +26,23 @@ class SettingsRepository private constructor(context: Context) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
+    init {
+        // v0.5: en horitzontal, per defecte la pantalla principal gran (híbrida)
+        if (prefs.getInt("configVersion", 1) < 2) {
+            prefs.edit().putString("landscapeScreens", "hybrid-top").putInt("configVersion", 2).apply()
+        }
+    }
+
     private val _settings = MutableStateFlow(read())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
 
     private fun read() = AppSettings(
         romFolderUri = prefs.getString("romFolderUri", null),
-        skinId = prefs.getString("skinId", "blanca")!!,
+        skinId = prefs.getString("skinId", "lite_polar")!!,
         padOpacity = prefs.getFloat("padOpacity", 0.85f),
         haptics = prefs.getBoolean("haptics", true),
         portraitScreens = prefs.getString("portraitScreens", "top-bottom")!!,
-        landscapeScreens = prefs.getString("landscapeScreens", "top-bottom")!!,
+        landscapeScreens = prefs.getString("landscapeScreens", "hybrid-top")!!,
         autoSaveOnExit = prefs.getBoolean("autoSaveOnExit", true),
         fastForwardSpeed = prefs.getInt("fastForwardSpeed", 2),
         filter = prefs.getString("filter", "sharp")!!,

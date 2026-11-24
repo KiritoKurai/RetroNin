@@ -187,8 +187,8 @@ class GameActivity : ComponentActivity() {
                     val d = LocalDensity.current
                     val wPx = with(d) { maxWidth.toPx() }
                     val hPx = with(d) { maxHeight.toPx() }
-                    val sideBySide = (if (wPx < hPx) s.portraitScreens else s.landscapeScreens) == "left-right"
-                    val g = remember(wPx, hPx, sideBySide) { SkinGeometry.compute(wPx, hPx, d.density, sideBySide = sideBySide) }
+                    val mode = if (wPx < hPx) s.portraitScreens else s.landscapeScreens
+                    val g = remember(wPx, hPx, mode) { SkinGeometry.compute(wPx, hPx, d.density, screenLayout = mode) }
                     LaunchedEffect(g, skinId) {
                         geometry = g
                         if (!editing) layout = loadLayout()
@@ -412,8 +412,7 @@ class GameActivity : ComponentActivity() {
     }
 
     private fun layoutKey(): String {
-        val sideBySide = screenLayoutFor(portrait) == "left-right"
-        return "v3_" + (if (portrait) "portrait" else "landscape") + if (sideBySide) "_lr" else ""
+        return PadLayout.storageKey(portrait, screenLayoutFor(portrait))
     }
 
     private fun loadLayout(): PadLayout? {

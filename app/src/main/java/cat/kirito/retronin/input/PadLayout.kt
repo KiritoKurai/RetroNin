@@ -32,7 +32,10 @@ data class PadItem(
     val y: Float,
     val scale: Float = 1f,
     val visible: Boolean = true,
-)
+    val aspect: Float? = null,   // alçada/amplada pròpia (si no, la del control)
+) {
+    val effectiveAspect: Float get() = aspect ?: control.aspect
+}
 
 data class PadLayout(val items: List<PadItem>) {
     fun replace(item: PadItem) = PadLayout(items.map { if (it.control == item.control) item else it })
@@ -42,11 +45,16 @@ data class PadLayout(val items: List<PadItem>) {
             put(JSONObject().apply {
                 put("c", it.control.name); put("x", it.x.toDouble()); put("y", it.y.toDouble())
                 put("s", it.scale.toDouble()); put("v", it.visible)
+                it.aspect?.let { a -> put("a", a.toDouble()) }
             })
         }
     }.toString()
 
     companion object {
+        /** Clau on es desa la distribució personalitzada (una per orientació i disposició de pantalles). */
+        fun storageKey(portrait: Boolean, screenLayout: String) =
+            "v5_" + (if (portrait) "portrait" else "landscape") + "_" + screenLayout
+
         fun fromJson(json: String?, fallback: PadLayout): PadLayout {
             if (json == null) return fallback
             return runCatching {
@@ -57,6 +65,7 @@ data class PadLayout(val items: List<PadItem>) {
                         PadControl.valueOf(o.getString("c")),
                         o.getDouble("x").toFloat(), o.getDouble("y").toFloat(),
                         o.optDouble("s", 1.0).toFloat(), o.optBoolean("v", true),
+                        if (o.has("a")) o.getDouble("a").toFloat() else null,
                     )
                 }.associateBy { it.control }
                 // Si en una versió nova hi ha controls nous, agafa'ls del layout per defecte.

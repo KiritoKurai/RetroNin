@@ -87,9 +87,9 @@ fun GamePadOverlay(
 
         layout.items.filter { it.visible || editMode }.forEach { item ->
             val sizeDp = (item.control.baseSizeDp * item.scale).dp
-            val heightDp = sizeDp * item.control.aspect
+            val heightDp = sizeDp * item.effectiveAspect
             val sizePx = with(density) { sizeDp.toPx() }
-            val heightPx = sizePx * item.control.aspect
+            val heightPx = sizePx * item.effectiveAspect
             val currentItem by rememberUpdatedState(item)
 
             var mod = Modifier
@@ -126,6 +126,7 @@ fun GamePadOverlay(
                         item.control, skin, haptics, item.control == PadControl.FAST && fastForwardOn, active,
                         onDark = geometry?.isOnHousing(item.x * wPx, item.y * hPx) ?: true,
                         alpha = itemAlpha,
+                        labelBelow = geometry?.portrait == false,
                     )
                 }
             }
@@ -142,6 +143,7 @@ private fun PadButton(
     listener: PadListener?,
     onDark: Boolean,
     alpha: Float,
+    labelBelow: Boolean,
 ) {
     var pressed by remember { mutableStateOf(false) }
     val view = LocalView.current
@@ -181,7 +183,7 @@ private fun PadButton(
                 PadControl.L -> painter.drawTab(cv, skin, size.width, size.height, density, "L", left = true, pressed = pressed)
                 PadControl.R -> painter.drawTab(cv, skin, size.width, size.height, density, "R", left = false, pressed = pressed)
                 PadControl.START, PadControl.SELECT, PadControl.MENU ->
-                    painter.drawSmallButton(cv, skin, size.width, density, control, pressed)
+                    painter.drawSmallButton(cv, skin, size.width, density, control, pressed, labelBelow)
                 PadControl.FAST -> painter.drawFastButton(cv, skin, size.width, density, pressed, active, accent, onDark)
                 PadControl.DPAD -> Unit
             }

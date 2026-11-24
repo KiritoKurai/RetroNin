@@ -195,12 +195,18 @@ private fun AppearanceSection(
         style = MaterialTheme.typography.labelLarge,
     )
     val current = if (portrait) settings.portraitScreens else settings.landscapeScreens
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("top-bottom" to "Una sobre l'altra", "left-right" to "Costat a costat").forEach { (id, label) ->
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        screenOptions(portrait).forEach { (id, label) ->
             FilterChip(selected = current == id, onClick = { onScreens(id) }, label = { Text(label) })
         }
     }
 }
+
+/** Disposicions de pantalla disponibles per a cada orientació. */
+fun screenOptions(portrait: Boolean): List<Pair<String, String>> =
+    if (portrait) listOf("top-bottom" to "Una sobre l'altra", "left-right" to "Costat a costat")
+    else listOf("hybrid-top" to "Principal gran", "left-right" to "Costat a costat", "top-bottom" to "Una sobre l'altra")
 
 /** Fila horitzontal de skins amb una miniatura real de cada una. */
 @Composable

@@ -95,10 +95,21 @@ object MelonDs {
     const val CORE_LIB = "libmelonds_libretro_android.so"
     const val SCREEN_LAYOUT = "melonds_screen_layout1"
 
+    /** Proporció (amplada / alçada) de la imatge que genera el nucli per a cada disposició. */
+    fun aspectFor(layout: String): Float = when (layout) {
+        "left-right", "right-left" -> 512f / 192f
+        "hybrid-top", "hybrid-bottom", "flipped-hybrid-top", "flipped-hybrid-bottom" -> 768f / 384f
+        else -> 256f / 384f
+    }
+
     fun defaultVariables(screenLayout: String) = mapOf(
         "melonds_number_of_screen_layouts" to "1",
         SCREEN_LAYOUT to screenLayout,
         "melonds_touch_mode" to "Touch",
+        // Disposició híbrida: pantalla principal gran i les dues petites al costat
+        "melonds_hybrid_ratio" to "2",
+        "melonds_hybrid_small_screen" to "both",
+        "melonds_screen_gap" to "0",
         "melonds_threaded_renderer" to "enabled",
         "melonds_jit_enable" to "enabled",
         // Arrenca directament el joc (no cal BIOS original gràcies al FreeBIOS de melonDS)

@@ -138,8 +138,8 @@ fun SettingsScreen() {
                     FilterChip(s.filter == id, { repo.update { it.copy(filter = id) } }, { Text(label) })
                 }
             }
-            ScreensRow("Pantalles en vertical", s.portraitScreens) { v -> repo.update { it.copy(portraitScreens = v) } }
-            ScreensRow("Pantalles en horitzontal", s.landscapeScreens) { v -> repo.update { it.copy(landscapeScreens = v) } }
+            ScreensRow("Pantalles en vertical", s.portraitScreens, portrait = true) { v -> repo.update { it.copy(portraitScreens = v) } }
+            ScreensRow("Pantalles en horitzontal", s.landscapeScreens, portrait = false) { v -> repo.update { it.copy(landscapeScreens = v) } }
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Header("Partida")
@@ -153,7 +153,7 @@ fun SettingsScreen() {
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Header("Quant a")
             Text(
-                "RetroNin 0.3 · Programari lliure (GPL-3.0)\n" +
+                "RetroNin 0.5 · Programari lliure (GPL-3.0)\n" +
                     "Emulació: melonDS (libretro) · Motor: LibretroDroid\n" +
                     "No inclou cap joc ni BIOS.",
                 style = MaterialTheme.typography.bodySmall,
@@ -176,10 +176,11 @@ private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 }
 
 @Composable
-private fun ScreensRow(label: String, value: String, onChange: (String) -> Unit) {
+private fun ScreensRow(label: String, value: String, portrait: Boolean, onChange: (String) -> Unit) {
     Text(label)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("top-bottom" to "Una sobre l'altra", "left-right" to "Costat a costat").forEach { (id, l) ->
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        cat.kirito.retronin.ui.game.screenOptions(portrait).forEach { (id, l) ->
             FilterChip(value == id, { onChange(id) }, { Text(l) })
         }
     }

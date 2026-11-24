@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.Color
 enum class Pattern { NONE, CARBON, PETALS, WAVES, STARS, BRUSHED, DOTS }
 
 enum class SkinCategory(val label: String) {
-    CLASSIC("Clàssiques"), RETRO_PAD("Comandaments retro"), CLEAR("Translúcides"), PASTEL("Pastel"), JAPAN("Japó"), RETRO("Retro"),
+    DS("Família DS"), HANDHELD("Portàtils clàssiques"), HOME("Consoles de sobretaula"),
 }
 
 /** Acabat de la cara dels botons. */

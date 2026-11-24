@@ -19,6 +19,7 @@ import java.util.Random
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 
 /**
@@ -122,22 +123,14 @@ class SkinPainter private constructor(context: Context) {
         val w = g.width; val h = g.height; val s = g.screen; val pad = g.pad
         val p = Path()
         if (g.portrait) {
-            val hx0 = w * 0.02f; val hx1 = w - hx0; val hy0 = w * 0.02f; val r = w * 0.11f
-            val nx0 = s.left - pad; val nx1 = s.right + pad; val hb = s.bottom + pad
-            val br = w * 0.035f; val c0 = w * 0.045f
-            val yN = s.top + s.height / 2 + w * 0.01f
-            p.moveTo(hx0 + r, hy0); p.lineTo(hx1 - r, hy0); p.quadTo(hx1, hy0, hx1, hy0 + r)
-            p.lineTo(hx1, yN)
-            p.cubicTo(hx1, yN + c0, nx1, yN, nx1, yN + c0 * 1.2f)
-            p.lineTo(nx1, hb - br); p.quadTo(nx1, hb, nx1 - br, hb)
-            p.lineTo(nx0 + br, hb); p.quadTo(nx0, hb, nx0, hb - br)
-            p.lineTo(nx0, yN + c0 * 1.2f)
-            p.cubicTo(nx0, yN, hx0, yN + c0, hx0, yN)
-            p.lineTo(hx0, hy0 + r); p.quadTo(hx0, hy0, hx0 + r, hy0)
-            p.close()
+            // Marc a tota l'amplada que segueix les cantonades del mòbil a dalt
+            val x0 = min(w * 0.02f, s.left - pad); val x1 = w - x0
+            val y0 = w * 0.02f; val y1 = s.bottom + pad
+            val rt = w * 0.1f; val rb = w * 0.045f
+            p.addRoundRect(RectF(x0, y0, x1, y1), floatArrayOf(rt, rt, rt, rt, rb, rb, rb, rb), Path.Direction.CW)
         } else {
             val r = h * 0.05f
-            p.addRoundRect(RectF(s.left - pad, h * 0.015f, s.right + pad, h * 0.985f), r, r, Path.Direction.CW)
+            p.addRoundRect(RectF(s.left - pad, s.top - pad, s.right + pad, s.bottom + pad), r, r, Path.Direction.CW)
         }
         return p
     }
@@ -242,18 +235,21 @@ class SkinPainter private constructor(context: Context) {
 
     /** L / R: pestanya lateral. */
     fun drawTab(cv: Canvas, skin: ConsoleSkin, w: Float, h: Float, d: Float, label: String, left: Boolean, pressed: Boolean) {
-        val rad = w * 0.36f
+        val m = min(w, h)
+        val rad = m * 0.42f
         val path = { grow: Float ->
             Path().apply { addRoundRect(RectF(-grow, -grow, w + grow, h + grow), rad + grow, rad + grow, Path.Direction.CW) }
         }
         val tabSkin = if (skin.faceStyle == FaceStyle.CONCAVE) skin.copy(faceStyle = FaceStyle.CONVEX) else skin
-        solid(cv, tabSkin, path, RectF(0f, 0f, w, h), skin.faceLight.toArgb(), skin.faceDark.toArgb(), w * 0.14f, pressed, d)
-        val lx = w / 2 + (if (left) w * 0.14f else -w * 0.14f)
-        engravedText(cv, label, lx, h / 2, w * 0.82f, skin.label, light, d, skin.faceDark.toArgb())
+        solid(cv, tabSkin, path, RectF(0f, 0f, w, h), skin.faceLight.toArgb(), skin.faceDark.toArgb(), m * 0.16f, pressed, d)
+        engravedText(cv, label, w / 2, h / 2 + if (pressed) m * 0.05f else 0f, m * 0.7f, skin.label, medium, d, skin.faceDark.toArgb())
     }
 
     /** SELECT / START: botó petit amb el nom imprès al costat. MENÚ: engranatge. */
-    fun drawSmallButton(cv: Canvas, skin: ConsoleSkin, size: Float, d: Float, control: PadControl, pressed: Boolean) {
+    fun drawSmallButton(
+        cv: Canvas, skin: ConsoleSkin, size: Float, d: Float, control: PadControl, pressed: Boolean,
+        labelBelow: Boolean = false,
+    ) {
         if (skin.pillStyle == PillStyle.PILLS && control != PadControl.MENU) {
             drawPill(cv, skin, size, d, control, pressed); return
         }
@@ -273,7 +269,11 @@ class SkinPainter private constructor(context: Context) {
                 val fm = text.fontMetrics
                 val baseline = cy - (fm.ascent + fm.descent) / 2
                 val gap = size * 1.05f
-                if (control == PadControl.SELECT) {
+                if (labelBelow) {
+                    text.textSize = size * 0.36f
+                    text.textAlign = Paint.Align.CENTER
+                    cv.drawText(control.label, cx, cy + r + size * 0.42f, text)
+                } else if (control == PadControl.SELECT) {
                     text.textAlign = Paint.Align.RIGHT; cv.drawText(control.label, cx - gap, baseline, text)
                 } else {
                     text.textAlign = Paint.Align.LEFT; cv.drawText(control.label, cx + gap, baseline, text)

@@ -81,16 +81,14 @@ fun SkinMockup(
                 val d = LocalDensity.current
                 val wPx = with(d) { maxWidth.toPx() }
                 val hPx = with(d) { maxHeight.toPx() }
-                val sideBySide = settings.settings.value.let {
-                    (if (landscape) it.landscapeScreens else it.portraitScreens) == "left-right"
-                }
-                val geometry = remember(wPx, hPx, sideBySide) { SkinGeometry.compute(wPx, hPx, d.density, sideBySide = sideBySide) }
+                val mode = settings.settings.value.let { if (landscape) it.landscapeScreens else it.portraitScreens }
+                val geometry = remember(wPx, hPx, mode) { SkinGeometry.compute(wPx, hPx, d.density, screenLayout = mode) }
                 val layout = remember(geometry, skin.id) {
-                    val key = "v3_" + (if (landscape) "landscape" else "portrait") + if (sideBySide) "_lr" else ""
+                    val key = PadLayout.storageKey(!landscape, mode)
                     PadLayout.fromJson(settings.loadPadLayout(key), geometry.defaultLayout(skin))
                 }
 
-                FakeGameScreens(geometry)
+                FakeGameScreens(geometry, mode)
                 ConsoleBody(skin, geometry, layout)
                 GamePadOverlay(
                     layout = layout, skin = skin, opacity = settings.settings.value.padOpacity, haptics = false,
@@ -101,27 +99,46 @@ fun SkinMockup(
     }
 }
 
-/** Pantalles de mostra per a la previsualització (un paisatge i un menú). */
+/** Pantalles de mostra per a la previsualització, amb la mateixa disposició que el joc. */
 @Composable
-private fun FakeGameScreens(g: SkinGeometry) {
+private fun FakeGameScreens(g: SkinGeometry, mode: String) {
     Canvas(Modifier.fillMaxSize()) {
         val s = g.screen
-        val half = s.height / 2
-        clipRect(s.left, s.top, s.right, s.bottom) {
-            drawRect(
-                Brush.verticalGradient(listOf(Color(0xFF6EC6FF), Color(0xFFBFE9FF)), s.top, s.top + half),
-                Offset(s.left, s.top), Size(s.width, half),
+        // Rectangles de la pantalla de dalt i la de baix segons la disposició
+        val (top, bottom, extra) = when (mode) {
+            "left-right" -> Triple(
+                androidx.compose.ui.geometry.Rect(s.left, s.top, s.left + s.width / 2, s.bottom),
+                androidx.compose.ui.geometry.Rect(s.left + s.width / 2, s.top, s.right, s.bottom), null,
             )
-            drawCircle(Color(0xFF7BC67B), s.width * 0.35f, Offset(s.left + s.width * 0.25f, s.top + half * 1.05f))
-            drawCircle(Color(0xFF5FAF6A), s.width * 0.4f, Offset(s.left + s.width * 0.8f, s.top + half * 1.15f))
-            drawRect(Color(0xFFD9B77E), Offset(s.left, s.top + half * 0.82f), Size(s.width, half * 0.18f))
-            drawRect(Color(0xFF2E8B57), Offset(s.left, s.top + half), Size(s.width, half))
-            val cell = s.width / 5
+            "hybrid-top" -> {
+                val bigW = s.width * 2f / 3f
+                Triple(
+                    androidx.compose.ui.geometry.Rect(s.left, s.top, s.left + bigW, s.bottom),
+                    androidx.compose.ui.geometry.Rect(s.left + bigW, s.top + s.height / 2, s.right, s.bottom),
+                    androidx.compose.ui.geometry.Rect(s.left + bigW, s.top, s.right, s.top + s.height / 2),
+                )
+            }
+            else -> Triple(
+                androidx.compose.ui.geometry.Rect(s.left, s.top, s.right, s.top + s.height / 2),
+                androidx.compose.ui.geometry.Rect(s.left, s.top + s.height / 2, s.right, s.bottom), null,
+            )
+        }
+        listOfNotNull(top, extra).forEach { r ->
+            clipRect(r.left, r.top, r.right, r.bottom) {
+                drawRect(Brush.verticalGradient(listOf(Color(0xFF6EC6FF), Color(0xFFBFE9FF)), r.top, r.bottom), r.topLeft, r.size)
+                drawCircle(Color(0xFF7BC67B), r.width * 0.35f, Offset(r.left + r.width * 0.25f, r.top + r.height * 1.05f))
+                drawCircle(Color(0xFF5FAF6A), r.width * 0.4f, Offset(r.left + r.width * 0.8f, r.top + r.height * 1.15f))
+                drawRect(Color(0xFFD9B77E), Offset(r.left, r.top + r.height * 0.82f), Size(r.width, r.height * 0.18f))
+            }
+        }
+        clipRect(bottom.left, bottom.top, bottom.right, bottom.bottom) {
+            drawRect(Color(0xFF2E8B57), bottom.topLeft, bottom.size)
+            val cell = bottom.width / 5
             for (r in 0..2) for (c in 0..1) {
                 drawRoundRect(
                     Color(0x55FFFFFF),
-                    Offset(s.left + cell * (0.7f + c * 2.1f), s.top + half + half * (0.12f + r * 0.29f)),
-                    Size(cell * 1.6f, half * 0.22f),
+                    Offset(bottom.left + cell * (0.7f + c * 2.1f), bottom.top + bottom.height * (0.12f + r * 0.29f)),
+                    Size(cell * 1.6f, bottom.height * 0.22f),
                     CornerRadius(cell * 0.15f),
                 )
             }

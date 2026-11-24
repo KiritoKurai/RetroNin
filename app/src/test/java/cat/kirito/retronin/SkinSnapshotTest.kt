@@ -41,7 +41,7 @@ class SkinSnapshotTest {
 
     @Test
     fun landscape() {
-        listOf("blanca", "negra", "robi").forEach { id ->
+        listOf("lite_polar", "lite_onix", "color98_baia", "pocket89").forEach { id ->
             paparazzi.snapshot(name = "landscape_$id") {
                 SkinMockup(Skins.byId(id), Modifier.fillMaxWidth(), landscape = true)
             }
@@ -73,7 +73,7 @@ class SkinZoomTest {
     /** Zoom dels controls a mida real per revisar ombres i relleu. */
     @Test
     fun zoom() {
-        listOf("blanca", "negra", "pocket89", "vuitbits", "setzebits", "robi").forEach { id ->
+        listOf("lite_polar", "lite_onix", "pocket89", "control85", "super90", "virtual95").forEach { id ->
             zoomShots.snapshot(name = "zoom_$id") {
                 Box(Modifier.width(411.dp).height(330.dp).clipToBounds()) {
                     SkinMockup(
