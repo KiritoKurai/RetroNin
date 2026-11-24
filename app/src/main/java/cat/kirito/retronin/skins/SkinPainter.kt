@@ -165,7 +165,7 @@ class SkinPainter private constructor(context: Context) {
         // reixeta d'altaveu de punts
         val cols = 7; val rows = 3
         val gap = min(z.width / (cols + 3), 9 * d)
-        val gx = z.centerX() - gap * (cols - 1) / 2; val gy = z.bottom - z.height * 0.28f - gap * (rows - 1) / 2
+        val gx = z.center.x - gap * (cols - 1) / 2f; val gy = z.bottom - z.height * 0.28f - gap * (rows - 1) / 2f
         for (r in 0 until rows) for (c in 0 until cols) {
             val x = gx + c * gap; val y = gy + r * gap
             fill.color = 0x22FFFFFF; cv.drawCircle(x, y + 0.6f * d, 1.6f * d, fill)
