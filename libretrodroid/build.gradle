@@ -16,6 +16,7 @@ android {
         externalNativeBuild {
             cmake {
                 arguments '-DANDROID_STL=c++_static'
+                cppFlags '-include functional'
             }
         }
     }
