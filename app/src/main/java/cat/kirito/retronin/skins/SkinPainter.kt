@@ -165,7 +165,8 @@ class SkinPainter private constructor(context: Context) {
             fill.color = c.toArgb()
             for (i in 0..2) {
                 val y = rect.top + 14 * d + i * 7 * d
-                cv.drawRect(rect.left + 12 * d, y, rect.right - 12 * d, y + 2.2f * d, fill)
+                val inset = if (g.portrait) rect.width() * 0.3f else 12 * d   // entre les pestanyes L/R
+                cv.drawRect(rect.left + inset, y, rect.right - inset, y + 2.2f * d, fill)
             }
         }
         cv.restore()
@@ -173,9 +174,10 @@ class SkinPainter private constructor(context: Context) {
 
     private fun drawSpeaker(cv: Canvas, skin: ConsoleSkin, g: SkinGeometry) {
         val d = g.density
-        val cx = if (g.portrait) g.width * 0.84f else g.width - g.pad * 3f
-        val cy = if (g.portrait) g.height - (g.height - g.screen.bottom) * 0.12f else g.height * 0.88f
-        val slotL = 30 * d; val gap = 7 * d
+        val side = g.screen.left - g.pad
+        val cx = if (g.portrait) g.width * 0.84f else g.width - side / 2
+        val cy = if (g.portrait) g.height - (g.height - g.screen.bottom) * 0.12f else g.height * 0.26f
+        val slotL = (if (g.portrait) 30 else 20) * d; val gap = (if (g.portrait) 7f else 5.5f) * d
         cv.save(); cv.rotate(-28f, cx, cy)
         for (i in -2..3) {
             val x = cx + i * gap
@@ -529,7 +531,7 @@ class SkinPainter private constructor(context: Context) {
         text.textAlign = Paint.Align.CENTER
         val fm = text.fontMetrics
         val baseline = y - (fm.ascent + fm.descent) / 2
-        val c = color.toArgb()
+        val c = readable(color.toArgb(), face)
         // relleu gravat: una línia de llum (o d'ombra, si la lletra és clara) just a sota
         text.color = when {
             luminance(face) < 0.35f -> 0x10FFFFFF          // plàstic fosc: gairebé imperceptible
@@ -664,6 +666,13 @@ class SkinPainter private constructor(context: Context) {
             val k = abs(f)
             fun ch(v: Int) = (v + (t - v) * k).toInt().coerceIn(0, 255)
             return (a shl 24) or (ch((color shr 16) and 0xFF) shl 16) or (ch((color shr 8) and 0xFF) shl 8) or ch(color and 0xFF)
+        }
+
+        /** Si la lletra no es distingeix prou del botó, l'aclareix o l'enfosqueix. */
+        fun readable(label: Int, face: Int): Int {
+            val lf = luminance(face)
+            if (abs(luminance(label) - lf) >= 0.28f) return label
+            return if (lf < 0.5f) 0xD9E8E8EE.toInt() else 0xD9303038.toInt()
         }
 
         fun opaque(color: Int) = color or (0xFF shl 24)
