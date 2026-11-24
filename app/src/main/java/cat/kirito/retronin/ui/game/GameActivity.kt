@@ -35,6 +35,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.lifecycleScope
+import cat.kirito.retronin.CrashLog
 import cat.kirito.retronin.data.Game
 import cat.kirito.retronin.data.LibraryRepository
 import cat.kirito.retronin.data.SettingsRepository
@@ -84,11 +85,17 @@ class GameActivity : ComponentActivity() {
     private var viewportPending = true
     private var selectedControl by mutableStateOf<PadControl?>(null)
     private var gameReady = false
+    /** Cert quan el nucli ja s'ha alliberat: a partir d'aquí no es pot tocar el natiu. */
+    private var released = false
 
     private val emulationRunning get() = emuOwner.registry.currentState.isAtLeast(Lifecycle.State.RESUMED)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // L'emulador natiu és únic per procés: si encara hi ha una partida anterior
+        // tancant-se, l'alliberem ara perquè no destrueixi la nova (era la causa dels tancaments).
+        active?.takeIf { it !== this }?.releaseEmulator()
+        active = this
         WindowCompat.setDecorFitsSystemWindows(window, false)
         hideSystemBars()
 
@@ -140,12 +147,24 @@ class GameActivity : ComponentActivity() {
             gameReady = true
             applyViewportIfPossible()
             if (intent.getBooleanExtra(EXTRA_RESUME, false)) {
-                saves.readState(Saves.AUTO_SLOT)?.let { retroView.unserializeState(it) }
+                val ok = saves.readState(Saves.AUTO_SLOT)?.let { state ->
+                    runCatching { retroView.unserializeState(state) }.getOrDefault(false)
+                } ?: false
+                if (!ok) toast("No s'ha pogut recuperar la partida automàtica: comença des de l'última desada del joc")
             }
         }
         lifecycleScope.launch {
-            retroView.getGLRetroErrors().collect {
-                Toast.makeText(this@GameActivity, "Error de l'emulador ($it)", Toast.LENGTH_LONG).show()
+            retroView.getGLRetroErrors().collect { code ->
+                val msg = when (code) {
+                    GLRetroView.ERROR_LOAD_LIBRARY -> "No s'ha pogut carregar l'emulador de DS"
+                    GLRetroView.ERROR_LOAD_GAME -> "No s'ha pogut obrir el joc. Comprova que el fitxer .nds no estigui malmès."
+                    GLRetroView.ERROR_GL_NOT_COMPATIBLE -> "Aquest mòbil no és compatible amb el renderitzador"
+                    GLRetroView.ERROR_SERIALIZATION -> "La partida desada no és compatible"
+                    else -> "L'emulador s'ha aturat inesperadament"
+                }
+                CrashLog.record(this@GameActivity, "Error de l'emulador ($code): $msg")
+                Toast.makeText(this@GameActivity, msg, Toast.LENGTH_LONG).show()
+                released = true // el nucli queda avortat: no el toquem més
                 finish()
             }
         }
@@ -213,7 +232,7 @@ class GameActivity : ComponentActivity() {
                             onResume = ::closeMenu,
                             onSaveState = ::saveState,
                             onLoadState = ::loadState,
-                            onReset = { retroView.reset(useEmulationThread = false); closeMenu() },
+                            onReset = { if (!released) retroView.reset(useEmulationThread = false); closeMenu() },
                             onEditControls = {
                                 menuOpen = false
                                 editing = true
@@ -243,9 +262,11 @@ class GameActivity : ComponentActivity() {
 
     private val padListener = object : PadListener {
         override fun onKey(keyCode: Int, pressed: Boolean) {
+            if (released) return
             retroView.sendKeyEvent(if (pressed) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, keyCode)
         }
         override fun onDpad(x: Float, y: Float) {
+            if (released) return
             retroView.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, x, y)
         }
         override fun onMenu() = openMenu()
@@ -273,6 +294,7 @@ class GameActivity : ComponentActivity() {
     }
 
     private fun syncEmuLifecycle() {
+        if (released) return
         val target = if ((menuOpen || editing) && activityState.isAtLeast(Lifecycle.State.STARTED))
             Lifecycle.State.STARTED else activityState
         // El registre no pot tornar a INITIALIZED un cop creat
@@ -293,7 +315,7 @@ class GameActivity : ComponentActivity() {
     // ---------- Desades ----------
 
     private fun saveState(slot: Int) {
-        if (!gameReady) return
+        if (!gameReady || released) return
         val data = runCatching { retroView.serializeState(useEmulationThread = emulationRunning) }.getOrNull()
         if (data == null || data.isEmpty()) {
             toast("No s'ha pogut desar"); return
@@ -304,7 +326,7 @@ class GameActivity : ComponentActivity() {
     }
 
     private fun loadState(slot: Int) {
-        if (!gameReady) return
+        if (!gameReady || released) return
         val data = saves.readState(slot) ?: run { toast("Ranura buida"); return }
         val ok = runCatching { retroView.unserializeState(data, useEmulationThread = emulationRunning) }.getOrDefault(false)
         toast(if (ok) "Carregat" else "No s'ha pogut carregar")
@@ -312,18 +334,29 @@ class GameActivity : ComponentActivity() {
     }
 
     private fun persistSram(useEmulationThread: Boolean) {
-        if (!gameReady) return
+        if (!gameReady || released) return
         val sram = runCatching { retroView.serializeSRAM(useEmulationThread) }.getOrNull() ?: return
         saves.writeSram(sram)
     }
 
     private fun quit() {
-        persistAll()
+        releaseEmulator()
         finish()
     }
 
+    /** Desa i allibera el nucli natiu immediatament (sense esperar a onDestroy). */
+    private fun releaseEmulator() {
+        if (released) return
+        persistAll()
+        released = true
+        val st = emuOwner.registry.currentState
+        if (st != Lifecycle.State.INITIALIZED && st != Lifecycle.State.DESTROYED) {
+            runCatching { emuOwner.registry.currentState = Lifecycle.State.DESTROYED }
+        }
+    }
+
     private fun persistAll() {
-        if (!gameReady) return
+        if (!gameReady || released) return
         val running = emulationRunning
         persistSram(running)
         if (settingsRepo.settings.value.autoSaveOnExit) {
@@ -341,9 +374,8 @@ class GameActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        if (emuOwner.registry.currentState != Lifecycle.State.INITIALIZED) {
-            emuOwner.registry.currentState = Lifecycle.State.DESTROYED
-        }
+        releaseEmulator()
+        if (active === this) active = null
         runCatching { romFd?.close() }
     }
 
@@ -362,6 +394,7 @@ class GameActivity : ComponentActivity() {
 
     /** Col·loca la imatge del joc dins del marc de la skin. Només amb l'emulació en marxa. */
     private fun applyViewportIfPossible() {
+        if (released) return
         val g = geometry ?: return
         if (!viewportPending || !gameReady || !emulationRunning) return
         retroView.viewport = g.normalizedScreen
@@ -369,6 +402,7 @@ class GameActivity : ComponentActivity() {
     }
 
     private fun applyScreenLayout() {
+        if (!emulatorUsable) return
         if (gameReady) retroView.updateVariables(Variable(MelonDs.SCREEN_LAYOUT, screenLayoutFor(portrait)))
     }
 
@@ -389,7 +423,10 @@ class GameActivity : ComponentActivity() {
 
     // ---------- Comandaments físics ----------
 
+    private val emulatorUsable get() = ::retroView.isInitialized && !released
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (!emulatorUsable) return super.dispatchKeyEvent(event)
         val fromGamepad = event.isFromSource(InputDevice.SOURCE_GAMEPAD) || event.isFromSource(InputDevice.SOURCE_JOYSTICK)
         if (fromGamepad && !menuOpen && !editing) {
             when (event.keyCode) {
@@ -410,6 +447,7 @@ class GameActivity : ComponentActivity() {
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (!emulatorUsable) return super.dispatchGenericMotionEvent(event)
         if (event.isFromSource(InputDevice.SOURCE_JOYSTICK) && !menuOpen && !editing) {
             val hatX = event.getAxisValue(MotionEvent.AXIS_HAT_X)
             val hatY = event.getAxisValue(MotionEvent.AXIS_HAT_Y)
@@ -442,6 +480,9 @@ class GameActivity : ComponentActivity() {
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
 
     companion object {
+        /** Partida activa (n'hi pot haver una tancant-se mentre se n'obre una altra). */
+        @Volatile private var active: GameActivity? = null
+
         private const val EXTRA_GAME_ID = "game_id"
         private const val EXTRA_RESUME = "resume"
 

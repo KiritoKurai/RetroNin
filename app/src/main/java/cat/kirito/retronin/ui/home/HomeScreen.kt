@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -69,7 +70,7 @@ fun rememberFolderPicker(): () -> Unit {
     val scope = rememberCoroutineScope()
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
-            context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             settings.update { it.copy(romFolderUri = uri.toString()) }
             scope.launch { library.scan(uri) }
         }
@@ -108,6 +109,7 @@ fun HomeScreen(onOpenGame: (String) -> Unit, onOpenLibrary: () -> Unit) {
             ) { Icon(Icons.Default.CreateNewFolder, "Triar carpeta", tint = MaterialTheme.colorScheme.primary) }
         }
         if (scanning) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 24.dp))
+        CrashBanner()
 
         if (games.isEmpty()) {
             EmptyHome(hasFolder = settings.romFolderUri != null, scanning = scanning, onPick = pickFolder)
@@ -198,5 +200,39 @@ private fun EmptyHome(hasFolder: Boolean, scanning: Boolean, onPick: () -> Unit)
         )
         Spacer(Modifier.height(24.dp))
         Button(onClick = onPick, enabled = !scanning) { Text("Triar carpeta") }
+    }
+}
+
+/** Avís si l'app es va tancar inesperadament, amb opció de copiar l'informe. */
+@Composable
+private fun CrashBanner() {
+    val context = LocalContext.current
+    var report by remember { androidx.compose.runtime.mutableStateOf(cat.kirito.retronin.CrashLog.read(context)) }
+    val text = report ?: return
+    Column(
+        Modifier
+            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
+            .padding(16.dp),
+    ) {
+        Text("L'app es va tancar inesperadament", fontWeight = FontWeight.SemiBold)
+        Text(
+            "Copia l'informe i envia-me'l per poder-ho arreglar.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("RetroNin", text))
+                android.widget.Toast.makeText(context, "Informe copiat", android.widget.Toast.LENGTH_SHORT).show()
+            }) { Text("Copiar informe") }
+            androidx.compose.material3.TextButton(onClick = { cat.kirito.retronin.CrashLog.clear(context); report = null }) {
+                Text("Descartar")
+            }
+        }
     }
 }

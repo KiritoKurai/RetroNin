@@ -13,16 +13,30 @@ android {
         applicationId = "cat.kirito.retronin"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        // Cada build de GitHub Actions puja el número de versió automàticament
+        versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
+        versionName = "0.4.0"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 
+    // Clau fixa (repo privat): així cada APK nou s'instal·la per sobre de l'anterior
+    // sense haver de desinstal·lar. Si la canvies, caldrà desinstal·lar una vegada.
+    signingConfigs {
+        create("retronin") {
+            storeFile = file("retronin.keystore")
+            storePassword = "retronin-kirito"
+            keyAlias = "retronin"
+            keyPassword = "retronin-kirito"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("retronin")
+        }
         release {
             isMinifyEnabled = false
-            // Signa amb la clau de debug perquè l'APK de release sigui instal·lable directament.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("retronin")
         }
     }
 
@@ -32,7 +46,10 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     packaging {
         // Els nuclis libretro es carreguen amb dlopen: millor extrets i sense "strip".

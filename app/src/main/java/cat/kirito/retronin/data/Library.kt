@@ -59,13 +59,15 @@ class LibraryRepository private constructor(private val context: Context) {
     fun toggleFavorite(id: String) = mutate(id) { it.copy(favorite = !it.favorite) }
     fun markPlayed(id: String) = mutate(id) { it.copy(lastPlayed = System.currentTimeMillis()) }
 
+    @Synchronized
     private fun mutate(id: String, block: (Game) -> Game) {
         _games.value = _games.value.map { if (it.id == id) block(it) else it }
         persist()
     }
 
     /** Escaneja recursivament la carpeta triada (SAF) buscant fitxers .nds. */
-    suspend fun scan(treeUri: Uri) = withContext(Dispatchers.IO) {
+    suspend fun scan(treeUri: Uri): Unit = withContext(Dispatchers.IO) {
+        if (_scanning.value) return@withContext   // ja n'hi ha un en marxa
         _scanning.value = true
         try {
             val previous = _games.value.associateBy { it.id }
@@ -107,6 +109,10 @@ class LibraryRepository private constructor(private val context: Context) {
             _games.value = found.sortedBy { it.title.lowercase() }
             persist()
             resolveCovers()
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            // permís de carpeta perdut o proveïdor que falla: mantenim la llista que teníem
+            android.util.Log.w("RetroNin", "Error escanejant", e)
         } finally {
             _scanning.value = false
         }
@@ -169,6 +175,7 @@ class LibraryRepository private constructor(private val context: Context) {
         }
     }.getOrDefault(emptyList())
 
+    @Synchronized
     private fun persist() {
         val arr = JSONArray()
         _games.value.forEach { g ->
@@ -182,7 +189,12 @@ class LibraryRepository private constructor(private val context: Context) {
                 g.cover?.let { put("cover", it) }
             })
         }
-        file.writeText(arr.toString())
+        // escriptura atòmica: si l'app es tanca a mitges, no es perd la biblioteca
+        runCatching {
+            val tmp = File(baseDir, "library.json.tmp")
+            tmp.writeText(arr.toString())
+            if (!tmp.renameTo(file)) { file.writeText(arr.toString()); tmp.delete() }
+        }
     }
 
     private fun sha1(s: String) = MessageDigest.getInstance("SHA-1")

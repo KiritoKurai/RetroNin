@@ -79,6 +79,14 @@ class SkinPainter private constructor(context: Context) {
         fill.shader = null
         stroke.color = skin.rim.toArgb(); stroke.strokeWidth = 1.2f * d
         cv.drawPath(housing, stroke)
+        // ombra interior suau al voltant de les pantalles (sensació de vidre enfonsat)
+        cv.save()
+        cv.clipPath(housing)
+        stroke.color = 0xFF000000.toInt(); stroke.strokeWidth = 10 * d
+        stroke.setShadowLayer(8 * d, 0f, 0f, 0x99000000.toInt())
+        cv.drawRect(s.left - 5 * d, s.top - 5 * d, s.right + 5 * d, s.bottom + 5 * d, stroke)
+        stroke.clearShadowLayer()
+        cv.restore()
 
         // 3) Canal de SELECT / START
         if (layout != null) drawGroove(cv, skin, g, layout)
@@ -308,7 +316,7 @@ class SkinPainter private constructor(context: Context) {
         cv.save()
         cv.clipPath(hole)
         stroke.color = 0xFF000000.toInt(); stroke.strokeWidth = 8 * d
-        stroke.setShadowLayer(6 * d, 0f, 3 * d, 0x59000000)
+        stroke.setShadowLayer(4 * d, 0f, 2 * d, 0x40000000)
         cv.drawPath(path(grow + 4 * d), stroke)
         stroke.clearShadowLayer()
         cv.restore()
@@ -324,13 +332,21 @@ class SkinPainter private constructor(context: Context) {
         val dd = if (pressed) depth * 0.35f else depth
         val shape = path(0f)
 
-        // ombra difusa
-        cv.save(); cv.translate(0f, dd * 0.9f)
+        // Ombres en dues capes, com la llum real:
+        //  - ambient: àmplia i molt suau (llum difusa de l'habitació)
+        //  - contacte: curta i més fosca, just sota la peça (on toca la carcassa)
+        val sc = skin.shadow.toArgb()
+        val lift = if (pressed) 0.35f else 1f
         fill.color = dark
-        fill.setShadowLayer(depth * 3.2f, 0f, depth * 1.2f * (if (pressed) 0.4f else 1f), skin.shadow.toArgb())
+        cv.save(); cv.translate(0f, dd * 0.6f)
+        fill.setShadowLayer(depth * 4.5f * lift + d, 0f, depth * 1.8f * lift, withAlpha(sc, 0.55f))
         cv.drawPath(shape, fill)
-        fill.clearShadowLayer()
         cv.restore()
+        cv.save(); cv.translate(0f, dd * 0.9f)
+        fill.setShadowLayer(depth * 1.1f + d * 0.5f, 0f, depth * 0.5f * lift, withAlpha(sc, 0.9f))
+        cv.drawPath(shape, fill)
+        cv.restore()
+        fill.clearShadowLayer()
 
         // paret lateral (gruix del botó)
         cv.save(); cv.translate(0f, dd); fill.color = shade(dark, -0.18f); cv.drawPath(shape, fill); cv.restore()
