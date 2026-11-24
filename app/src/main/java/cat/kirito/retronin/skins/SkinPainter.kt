@@ -124,30 +124,45 @@ class SkinPainter private constructor(context: Context) {
         cv.restore()
     }
 
+    /** Radi del marc en horitzontal (el forat és concèntric: radi del marc - gruix). */
+    private fun housingRadius(g: SkinGeometry) = g.height * 0.05f
+
     /** Forat de la pantalla: rectangle del joc amb les cantonades arrodonides com el marc. */
     fun screenHole(g: SkinGeometry): Path {
         val s = g.screen
         val (rt, rb) = if (g.portrait) {
             val top = (g.width * 0.1f - g.pad).coerceAtLeast(g.width * 0.03f)
             top to g.width * 0.025f
-        } else (g.height * 0.035f) to (g.height * 0.035f)
-        val hole = Path().apply {
-            addRoundRect(RectF(s.left, s.top, s.right, s.bottom), floatArrayOf(rt, rt, rt, rt, rb, rb, rb, rb), Path.Direction.CW)
+        } else {
+            val r = max(housingRadius(g) - g.pad, 4 * g.density)
+            r to r
         }
-        // Pantalla gran + tàctil petita: el forat només deixa veure les dues pantalles;
-        // la resta de la imatge (racons buits) queda coberta per la carcassa
         val big = g.bigScreen; val small = g.smallScreen
         if (big != null && small != null) {
+            // Dues pantalles dins el mateix vidre: cantonades rectes a la junta i una
+            // separació fina, sense osques a dalt ni a baix
+            val seam = 1.5f * g.density
+            val bigTouchesTop = small.top <= big.top + 1f
             val p = Path().apply {
-                addRoundRect(RectF(big.left, big.top, big.right, big.bottom), floatArrayOf(rt, rt, rt, rt, rb, rb, rb, rb), Path.Direction.CW)
+                val tr = if (bigTouchesTop) 0f else rt
+                addRoundRect(
+                    RectF(big.left, big.top, big.right - seam, big.bottom),
+                    floatArrayOf(rt, rt, tr, tr, rb, rb, rb, rb), Path.Direction.CW,
+                )
             }
             val sp = Path().apply {
-                addRoundRect(RectF(small.left, small.top, small.right, small.bottom), rb, rb, Path.Direction.CW)
+                val tl = if (bigTouchesTop) 0f else rb
+                addRoundRect(
+                    RectF(small.left + seam, small.top, small.right, small.bottom),
+                    floatArrayOf(tl, tl, rt, rt, rb, rb, 0f, 0f), Path.Direction.CW,
+                )
             }
             p.op(sp, Path.Op.UNION)
             return p
         }
-        return hole
+        return Path().apply {
+            addRoundRect(RectF(s.left, s.top, s.right, s.bottom), floatArrayOf(rt, rt, rt, rt, rb, rb, rb, rb), Path.Direction.CW)
+        }
     }
 
     private fun drawCornerGrill(cv: Canvas, skin: ConsoleSkin, g: SkinGeometry, z: androidx.compose.ui.geometry.Rect) {
@@ -175,15 +190,24 @@ class SkinPainter private constructor(context: Context) {
             val rt = w * 0.1f; val rb = w * 0.045f
             p.addRoundRect(RectF(x0, y0, x1, y1), floatArrayOf(rt, rt, rt, rt, rb, rb, rb, rb), Path.Direction.CW)
         } else {
-            val r = h * 0.05f
+            val r = housingRadius(g)
             val big = g.bigScreen; val small = g.smallScreen
             if (big == null || small == null) {
                 p.addRoundRect(RectF(s.left - pad, s.top - pad, s.right + pad, s.bottom + pad), r, r, Path.Direction.CW)
             } else {
-                // marc que segueix les dues pantalles (la gran i la tàctil)
-                p.addRoundRect(RectF(big.left - pad, big.top - pad, big.right + pad * 0.5f, big.bottom + pad), r, r, Path.Direction.CW)
+                // marc que segueix les dues pantalles (la gran i la tàctil) com una sola peça
+                val joined = small.top <= big.top + 1f
+                val tr = if (joined) 0f else r
+                p.addRoundRect(
+                    RectF(big.left - pad, big.top - pad, big.right + pad, big.bottom + pad),
+                    floatArrayOf(r, r, tr, tr, r, r, r, r), Path.Direction.CW,
+                )
                 val sm = Path().apply {
-                    addRoundRect(RectF(small.left - pad, small.top - pad, small.right + pad, small.bottom + pad), r, r, Path.Direction.CW)
+                    val tl = if (joined) 0f else r
+                    addRoundRect(
+                        RectF(small.left - pad, small.top - pad, small.right + pad, small.bottom + pad),
+                        floatArrayOf(tl, tl, r, r, r, r, r, r), Path.Direction.CW,
+                    )
                 }
                 p.op(sm, Path.Op.UNION)
             }

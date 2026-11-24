@@ -173,14 +173,34 @@ data class SkinGeometry(
         val regionLeft = big.right + pad
         val regionTop = touch.bottom + pad
         val regionW = width - regionLeft
-        val regionH = h - regionTop
         val dOld = min(side * 0.24f, h * 0.14f)
-        val d = min(min(regionW, regionH + h * 0.12f) * 0.88f / 3.2f, dOld * 1.6f)
-        if (d <= dOld * 1.05f) return null          // no hi guanyem res: disposició normal
-        val btn = d * 1.2f
-        // tan a la dreta i amunt com es pugui sense tocar la vora ni la pantalla
-        val cx = width - d - btn / 2 - margin
-        val cyB = max(h - d - btn / 2 - margin - d * 0.35f, regionTop + d * 0.55f)
+        val btnRatio = 1.2f
+        // El rombe (encara que la skin l'inclini) cap dins un cercle de radi R = d + btn/2:
+        // aquest cercle no pot tocar el marc de la tàctil ni sortir de la consola.
+        val gap = h * 0.02f
+        val frameRight = touch.right + pad
+        val frameBottom = touch.bottom + pad
+        var d = min(min(regionW * 0.88f, (h - regionTop) * 1.25f) / 3.2f, dOld * 1.45f)
+        var cx = 0f; var cyB = 0f; var ok = false
+        while (d > dOld * 1.05f) {
+            val r = d * (1f + btnRatio / 2f)
+            cx = width - margin - r
+            val lowest = h - margin - r
+            val dx = cx - frameRight
+            val needed = when {
+                dx >= r + gap -> 0f
+                dx <= 0f -> frameBottom + r + gap
+                else -> frameBottom + kotlin.math.sqrt((r + gap) * (r + gap) - dx * dx)
+            }
+            if (needed <= lowest && cx - r >= big.right + pad + gap) {
+                cyB = max(needed, lowest - d * 0.35f)
+                ok = true
+                break
+            }
+            d *= 0.97f
+        }
+        if (!ok) return null                        // no hi cap bé: disposició normal
+        val btn = d * btnRatio
         // RÀPID i START: entre la pestanya R i el botó X
         val tabBottom = tabY + tabW * 0.3f / 2
         val xTop = cyB - d - btn / 2
