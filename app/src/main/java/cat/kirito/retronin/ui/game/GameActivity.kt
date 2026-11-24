@@ -348,7 +348,7 @@ class GameActivity : ComponentActivity() {
     // ---------- Desades ----------
 
     private fun saveState(slot: Int) {
-        if (!gameReady || released) return
+        if (!gameReady || !emulatorUsable) return
         val data = runCatching { retroView.serializeState(useEmulationThread = emulationRunning) }.getOrNull()
         if (data == null || data.isEmpty()) {
             toast("No s'ha pogut desar"); return
@@ -359,7 +359,7 @@ class GameActivity : ComponentActivity() {
     }
 
     private fun loadState(slot: Int) {
-        if (!gameReady || released) return
+        if (!gameReady || !emulatorUsable) return
         val data = saves.readState(slot) ?: run { toast("Ranura buida"); return }
         val ok = runCatching { retroView.unserializeState(data, useEmulationThread = emulationRunning) }.getOrDefault(false)
         toast(if (ok) "Carregat" else "No s'ha pogut carregar")
