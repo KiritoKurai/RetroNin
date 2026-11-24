@@ -48,6 +48,16 @@ class SkinSnapshotTest {
         }
     }
 
+    /** Comparació de disposicions en horitzontal (la "largescreen" requereix un nucli més nou). */
+    @Test
+    fun landscapeModes() {
+        listOf("hybrid-top", "largescreen-top", "left-right").forEach { mode ->
+            paparazzi.snapshot(name = "mode_$mode") {
+                SkinMockup(Skins.byId("lite_polar"), Modifier.fillMaxWidth(), landscape = true, screenLayout = mode)
+            }
+        }
+    }
+
     @Test
     fun overview() {
         paparazzi.snapshot(name = "overview") {

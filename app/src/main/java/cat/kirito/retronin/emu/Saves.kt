@@ -99,7 +99,7 @@ object MelonDs {
     /** Proporció (amplada / alçada) de la imatge que genera el nucli per a cada disposició. */
     fun aspectFor(layout: String): Float = when (layout) {
         "left-right", "right-left" -> 512f / 192f
-        "hybrid-top", "hybrid-bottom", "flipped-hybrid-top", "flipped-hybrid-bottom" -> 768f / 384f
+        "hybrid-top", "hybrid-bottom", "flipped-hybrid-top", "flipped-hybrid-bottom", "largescreen-top" -> 768f / 384f
         else -> 256f / 384f
     }
 
@@ -109,7 +109,8 @@ object MelonDs {
         "melonds_touch_mode" to "Touch",
         // Disposició híbrida: pantalla principal gran i les dues petites al costat
         "melonds_hybrid_ratio" to "2",
-        "melonds_hybrid_small_screen" to "both",
+        // només la pantalla tàctil petita (sense repetir la principal)
+        "melonds_hybrid_small_screen" to "one",
         "melonds_screen_gap" to "0",
         "melonds_threaded_renderer" to "enabled",
         "melonds_jit_enable" to "enabled",

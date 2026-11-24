@@ -21,14 +21,27 @@ data class SkinGeometry(
     val density: Float,
     val mode: String = "top-bottom",
 ) {
+    /** Disposicions amb pantalla principal gran i la tàctil petita al costat. */
+    val isBigSmall: Boolean get() = mode == "hybrid-top" || mode == "largescreen-top"
+
+    /** Pantalla principal (gran) dins de la imatge. */
+    val bigScreen: Rect?
+        get() = if (!isBigSmall) null else Rect(screen.left, screen.top, screen.left + screen.width * 2f / 3f, screen.bottom)
+
     /**
-     * En la disposició híbrida el nucli mostra la pantalla de dalt dues vegades (gran i
-     * petita). Tapem la petita amb el marc i hi posem un panell decoratiu.
+     * Pantalla tàctil petita. A "hybrid-top" (nucli actual) va a baix a la dreta;
+     * a "largescreen-top" (versions noves de melonDS DS) va centrada verticalment.
      */
+    val smallScreen: Rect?
+        get() = when (mode) {
+            "hybrid-top" -> Rect(screen.left + screen.width * 2f / 3f, screen.top + screen.height / 2f, screen.right, screen.bottom)
+            "largescreen-top" -> Rect(screen.left + screen.width * 2f / 3f, screen.top + screen.height / 4f, screen.right, screen.top + screen.height * 3f / 4f)
+            else -> null
+        }
+
+    /** Racó buit de la imatge (a sobre de la pantalla petita): s'hi posa la carcassa i botons. */
     val deadZone: Rect?
-        get() = if (mode == "hybrid-top") Rect(
-            screen.left + screen.width * 2f / 3f, screen.top, screen.right, screen.top + screen.height / 2f,
-        ) else null
+        get() = smallScreen?.let { Rect(it.left, screen.top, screen.right, it.top) }
 
     /** Marge del marc negre al voltant de les pantalles. */
     val pad: Float get() = if (portrait) width * 0.022f else height * 0.03f
@@ -109,7 +122,6 @@ data class SkinGeometry(
     }
 
     private fun landscapeLayout(pills: Boolean): PadLayout {
-        deadZone?.let { return hybridLayout(it, pills) }
         val h = height
         val side = screen.left - pad
         val lx = side / 2
@@ -121,6 +133,9 @@ data class SkinGeometry(
         val tabY = h * 0.05f + tabW * 0.3f / 2
         val small = min(btn * 0.62f, side * 0.17f)
         val rowY = if (pills) h * 0.86f else h * 0.9f
+        // Híbrida: el racó de la carcassa al costat de la pantalla tàctil acull menú i avançar
+        val z = deadZone
+        val zBtn = z?.let { min(it.height * 0.36f, small * 1.5f) }
         return PadLayout(
             listOf(
                 item(PadControl.DPAD, lx, cy, min(side * 0.74f, h * 0.44f)),
@@ -130,45 +145,14 @@ data class SkinGeometry(
                 item(PadControl.B, rx, cy + d, btn),
                 item(PadControl.L, lx, tabY, tabW, aspect = 0.3f),
                 item(PadControl.R, rx, tabY, tabW, aspect = 0.3f),
-                item(PadControl.SELECT, lx - side * 0.2f, rowY, small),
-                item(PadControl.MENU, lx + side * 0.2f, rowY, small * 1.1f),
-                deadZone?.let { z -> item(PadControl.FAST, z.right - z.width * 0.18f, z.top + z.height * 0.2f, min(z.height * 0.28f, small * 1.2f)) }
-                    ?: item(PadControl.FAST, rx - side * 0.2f, rowY, small * 1.1f),
-                item(PadControl.START, rx + side * 0.2f, rowY, small),
-            )
-        )
-    }
-
-    /**
-     * Horitzontal híbrid: la creu a l'esquerra, i els botons ABXY al racó de la consola
-     * que queda al costat de la pantalla gran (on hi hauria la còpia petita). Així els
-     * laterals poden ser estrets i la pantalla és més gran.
-     */
-    private fun hybridLayout(z: Rect, pills: Boolean): PadLayout {
-        val h = height
-        val leftSide = screen.left - pad
-        val rightSide = width - screen.right - pad
-        val lx = leftSide / 2
-        val rx = width - rightSide / 2
-        val d = min(z.width, z.height) * 0.3f
-        val btn = d * 1.2f
-        val tabW = leftSide * 0.62f
-        val small = min(btn * 0.6f, leftSide * 0.17f)
-        val rowY = if (pills) h * 0.86f else h * 0.9f
-        val acx = z.center.x; val acy = z.center.y + pad * 0.3f
-        return PadLayout(
-            listOf(
-                item(PadControl.DPAD, lx, h * 0.55f, min(leftSide * 0.76f, h * 0.46f)),
-                item(PadControl.X, acx, acy - d, btn),
-                item(PadControl.Y, acx - d, acy, btn),
-                item(PadControl.A, acx + d, acy, btn),
-                item(PadControl.B, acx, acy + d, btn),
-                item(PadControl.L, lx, h * 0.05f + tabW * 0.3f / 2, tabW, aspect = 0.3f),
-                item(PadControl.R, rx, h * 0.22f, rightSide * 0.62f, aspect = 2.4f),
-                item(PadControl.SELECT, lx - leftSide * 0.2f, rowY, small),
-                item(PadControl.MENU, lx + leftSide * 0.2f, rowY, small * 1.1f),
-                item(PadControl.FAST, rx, h * 0.62f, min(rightSide * 0.62f, small * 1.2f)),
-                item(PadControl.START, rx, rowY, min(rightSide * 0.58f, small * 1.1f)),
+                if (z != null) item(PadControl.SELECT, lx, rowY, small)
+                else item(PadControl.SELECT, lx - side * 0.2f, rowY, small),
+                if (z != null) item(PadControl.MENU, z.left + z.width * 0.36f, z.center.y, zBtn!!)
+                else item(PadControl.MENU, lx + side * 0.2f, rowY, small * 1.1f),
+                if (z != null) item(PadControl.FAST, z.left + z.width * 0.66f, z.center.y, zBtn!!)
+                else item(PadControl.FAST, rx - side * 0.2f, rowY, small * 1.1f),
+                if (z != null) item(PadControl.START, rx, rowY, small)
+                else item(PadControl.START, rx + side * 0.2f, rowY, small),
             )
         )
     }
@@ -188,19 +172,17 @@ data class SkinGeometry(
                 if (h > maxH) { h = maxH; w = h * aspect }
                 val top = width * 0.02f + width * 0.022f
                 Rect((width - w) / 2, top, (width + w) / 2, top + h)
-            } else if (screenLayout == "hybrid-top") {
-                // Híbrida: lateral esquerre per a la creu, dret molt estret (ABXY va al racó)
-                val left = min(max(width * 0.15f, 130 * density), width * 0.22f)
-                val right = max(width * 0.075f, 62 * density)
+            } else if (screenLayout == "hybrid-top" || screenLayout == "largescreen-top") {
+                // Híbrida: laterals una mica més estrets que la resta (la pantalla tàctil
+                // és petita i el racó buit de la imatge es tapa amb la carcassa)
+                val side = min(max(width * 0.155f, 132 * density), width * 0.28f)
                 val pad = height * 0.03f
-                val x0 = left + pad; val x1 = width - right - pad
-                var w = x1 - x0
+                var w = width - 2 * (side + pad)
                 var h = w / aspect
-                val maxH = height * 0.92f
+                val maxH = height * 0.94f
                 if (h > maxH) { h = maxH; w = h * aspect }
-                val cx = (x0 + x1) / 2
                 val top = (height - h) / 2
-                Rect(cx - w / 2, top, cx + w / 2, top + h)
+                Rect((width - w) / 2, top, (width + w) / 2, top + h)
             } else {
                 // Laterals justos per a la creu i els botons; la resta per al joc
                 val side = min(max(width * 0.17f, 140 * density), width * 0.3f)

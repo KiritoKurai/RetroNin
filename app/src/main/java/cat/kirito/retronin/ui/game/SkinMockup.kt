@@ -58,6 +58,7 @@ fun SkinMockup(
     modifier: Modifier = Modifier,
     landscape: Boolean = false,
     deviceSizeDp: Pair<Float, Float>? = null,   // per a proves; per defecte, el mòbil real
+    screenLayout: String? = null,               // per a proves; per defecte, el de la configuració
 ) {
     val real = rememberDeviceSizeDp()
     val (shortDp, longDp) = deviceSizeDp ?: real
@@ -81,7 +82,7 @@ fun SkinMockup(
                 val d = LocalDensity.current
                 val wPx = with(d) { maxWidth.toPx() }
                 val hPx = with(d) { maxHeight.toPx() }
-                val mode = settings.settings.value.let { if (landscape) it.landscapeScreens else it.portraitScreens }
+                val mode = screenLayout ?: settings.settings.value.let { if (landscape) it.landscapeScreens else it.portraitScreens }
                 val geometry = remember(wPx, hPx, mode) { SkinGeometry.compute(wPx, hPx, d.density, screenLayout = mode) }
                 val layout = remember(geometry, skin.id) {
                     val key = PadLayout.storageKey(!landscape, mode)
@@ -105,7 +106,7 @@ private fun FakeGameScreens(g: SkinGeometry, mode: String) {
     Canvas(Modifier.fillMaxSize()) {
         val s = g.screen
         // Rectangles de la pantalla de dalt i la de baix segons la disposició
-        val (top, bottom, extra) = when (mode) {
+        val (top, bottom, extra) = if (g.isBigSmall) Triple(g.bigScreen!!, g.smallScreen!!, null) else when (mode) {
             "left-right" -> Triple(
                 androidx.compose.ui.geometry.Rect(s.left, s.top, s.left + s.width / 2, s.bottom),
                 androidx.compose.ui.geometry.Rect(s.left + s.width / 2, s.top, s.right, s.bottom), null,
@@ -123,25 +124,74 @@ private fun FakeGameScreens(g: SkinGeometry, mode: String) {
                 androidx.compose.ui.geometry.Rect(s.left, s.top + s.height / 2, s.right, s.bottom), null,
             )
         }
-        listOfNotNull(top, extra).forEach { r ->
-            clipRect(r.left, r.top, r.right, r.bottom) {
-                drawRect(Brush.verticalGradient(listOf(Color(0xFF6EC6FF), Color(0xFFBFE9FF)), r.top, r.bottom), r.topLeft, r.size)
-                drawCircle(Color(0xFF7BC67B), r.width * 0.35f, Offset(r.left + r.width * 0.25f, r.top + r.height * 1.05f))
-                drawCircle(Color(0xFF5FAF6A), r.width * 0.4f, Offset(r.left + r.width * 0.8f, r.top + r.height * 1.15f))
-                drawRect(Color(0xFFD9B77E), Offset(r.left, r.top + r.height * 0.82f), Size(r.width, r.height * 0.18f))
-            }
+        listOfNotNull(top, extra).forEach { r -> drawSunsetScene(r) }
+        drawMenuScreen(bottom)
+    }
+}
+
+/** Pantalla de dalt de mostra: posta de sol amb muntanyes, en colors suaus. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSunsetScene(r: androidx.compose.ui.geometry.Rect) {
+    clipRect(r.left, r.top, r.right, r.bottom) {
+        drawRect(
+            Brush.verticalGradient(
+                0f to Color(0xFF1B1F4B), 0.5f to Color(0xFFB4508C), 0.78f to Color(0xFFF2709C), 1f to Color(0xFFFFB36B),
+                startY = r.top, endY = r.bottom,
+            ),
+            r.topLeft, r.size,
+        )
+        // estrelles
+        val rnd = java.util.Random(3)
+        repeat(26) {
+            drawCircle(
+                Color.White.copy(alpha = 0.3f + rnd.nextFloat() * 0.5f), r.width * (0.003f + rnd.nextFloat() * 0.004f),
+                Offset(r.left + rnd.nextFloat() * r.width, r.top + rnd.nextFloat() * r.height * 0.4f),
+            )
         }
-        clipRect(bottom.left, bottom.top, bottom.right, bottom.bottom) {
-            drawRect(Color(0xFF2E8B57), bottom.topLeft, bottom.size)
-            val cell = bottom.width / 5
-            for (r in 0..2) for (c in 0..1) {
-                drawRoundRect(
-                    Color(0x55FFFFFF),
-                    Offset(bottom.left + cell * (0.7f + c * 2.1f), bottom.top + bottom.height * (0.12f + r * 0.29f)),
-                    Size(cell * 1.6f, bottom.height * 0.22f),
-                    CornerRadius(cell * 0.15f),
-                )
+        // sol
+        val sun = Offset(r.left + r.width * 0.62f, r.top + r.height * 0.66f)
+        drawCircle(Brush.radialGradient(listOf(Color(0x99FFD27A), Color.Transparent), sun, r.width * 0.3f), r.width * 0.3f, sun)
+        drawCircle(Color(0xFFFFD98E), r.width * 0.11f, sun)
+        // muntanyes en tres capes
+        fun ridge(color: Color, base: Float, peaks: List<Pair<Float, Float>>) {
+            val p = androidx.compose.ui.graphics.Path().apply {
+                moveTo(r.left, r.bottom); lineTo(r.left, r.top + r.height * base)
+                peaks.forEach { (x, y) -> lineTo(r.left + r.width * x, r.top + r.height * y) }
+                lineTo(r.right, r.top + r.height * base); lineTo(r.right, r.bottom); close()
             }
+            drawPath(p, color)
+        }
+        ridge(Color(0xFF6B3A7A), 0.78f, listOf(0.15f to 0.62f, 0.32f to 0.74f, 0.5f to 0.58f, 0.7f to 0.76f, 0.88f to 0.6f))
+        ridge(Color(0xFF3E2559), 0.86f, listOf(0.1f to 0.76f, 0.28f to 0.68f, 0.45f to 0.84f, 0.66f to 0.7f, 0.85f to 0.82f))
+        ridge(Color(0xFF1E1433), 0.95f, listOf(0.2f to 0.86f, 0.4f to 0.92f, 0.6f to 0.84f, 0.8f to 0.93f))
+    }
+}
+
+/** Pantalla tàctil de mostra: un menú fosc amb quatre targetes de colors. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMenuScreen(r: androidx.compose.ui.geometry.Rect) {
+    clipRect(r.left, r.top, r.right, r.bottom) {
+        drawRect(Brush.verticalGradient(listOf(Color(0xFF181C3A), Color(0xFF0D1024)), r.top, r.bottom), r.topLeft, r.size)
+        // graella subtil
+        val step = r.width / 12
+        var x = r.left
+        while (x < r.right) { drawLine(Color(0x12FFFFFF), Offset(x, r.top), Offset(x, r.bottom), 1f); x += step }
+        var y = r.top
+        while (y < r.bottom) { drawLine(Color(0x12FFFFFF), Offset(r.left, y), Offset(r.right, y), 1f); y += step }
+        // targetes
+        val colors = listOf(Color(0xFF2DE2E6), Color(0xFFFF5C8A), Color(0xFFFFC14D), Color(0xFF9D7BFF))
+        val pad = r.width * 0.07f
+        val cw = (r.width - pad * 3) / 2; val ch = (r.height - pad * 3) / 2
+        for (i in 0..3) {
+            val cx = r.left + pad + (i % 2) * (cw + pad); val cy = r.top + pad + (i / 2) * (ch + pad)
+            val c = colors[i]
+            drawRoundRect(
+                Brush.linearGradient(listOf(c.copy(alpha = 0.55f), c.copy(alpha = 0.18f)), Offset(cx, cy), Offset(cx + cw, cy + ch)),
+                Offset(cx, cy), Size(cw, ch), CornerRadius(ch * 0.18f),
+            )
+            drawRoundRect(c.copy(alpha = 0.7f), Offset(cx, cy), Size(cw, ch), CornerRadius(ch * 0.18f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
+            drawCircle(Color.White.copy(alpha = 0.85f), ch * 0.16f, Offset(cx + cw * 0.25f, cy + ch * 0.5f))
+            drawRoundRect(Color.White.copy(alpha = 0.6f), Offset(cx + cw * 0.45f, cy + ch * 0.4f), Size(cw * 0.4f, ch * 0.08f), CornerRadius(ch))
+            drawRoundRect(Color.White.copy(alpha = 0.3f), Offset(cx + cw * 0.45f, cy + ch * 0.54f), Size(cw * 0.28f, ch * 0.07f), CornerRadius(ch))
         }
     }
 }

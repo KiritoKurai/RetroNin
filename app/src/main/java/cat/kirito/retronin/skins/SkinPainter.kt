@@ -130,18 +130,18 @@ class SkinPainter private constructor(context: Context) {
         val hole = Path().apply {
             addRoundRect(RectF(s.left, s.top, s.right, s.bottom), floatArrayOf(rt, rt, rt, rt, rb, rb, rb, rb), Path.Direction.CW)
         }
-        // Híbrida: forat en forma de L (pantalla gran + pantalla tàctil); el racó de la còpia
-        // petita queda cobert per la carcassa, com si la consola tingués aquella forma
-        g.deadZone?.let { z ->
-            val r2 = rb
-            val big = Path().apply {
-                addRoundRect(RectF(s.left, s.top, z.left, s.bottom), floatArrayOf(rt, rt, 0f, 0f, 0f, 0f, rb, rb), Path.Direction.CW)
+        // Pantalla gran + tàctil petita: el forat només deixa veure les dues pantalles;
+        // la resta de la imatge (racons buits) queda coberta per la carcassa
+        val big = g.bigScreen; val small = g.smallScreen
+        if (big != null && small != null) {
+            val p = Path().apply {
+                addRoundRect(RectF(big.left, big.top, big.right, big.bottom), floatArrayOf(rt, rt, rt, rt, rb, rb, rb, rb), Path.Direction.CW)
             }
-            val smallScreen = Path().apply {
-                addRoundRect(RectF(z.left, z.bottom, s.right, s.bottom), floatArrayOf(0f, 0f, r2, r2, rb, rb, 0f, 0f), Path.Direction.CW)
+            val sp = Path().apply {
+                addRoundRect(RectF(small.left, small.top, small.right, small.bottom), rb, rb, Path.Direction.CW)
             }
-            big.op(smallScreen, Path.Op.UNION)
-            return big
+            p.op(sp, Path.Op.UNION)
+            return p
         }
         return hole
     }
@@ -157,16 +157,16 @@ class SkinPainter private constructor(context: Context) {
             p.addRoundRect(RectF(x0, y0, x1, y1), floatArrayOf(rt, rt, rt, rt, rb, rb, rb, rb), Path.Direction.CW)
         } else {
             val r = h * 0.05f
-            val z = g.deadZone
-            if (z == null) {
+            val big = g.bigScreen; val small = g.smallScreen
+            if (big == null || small == null) {
                 p.addRoundRect(RectF(s.left - pad, s.top - pad, s.right + pad, s.bottom + pad), r, r, Path.Direction.CW)
             } else {
-                // marc en L que segueix les dues pantalles
-                p.addRoundRect(RectF(s.left - pad, s.top - pad, z.left + pad * 0.5f, s.bottom + pad), r, r, Path.Direction.CW)
-                val small = Path().apply {
-                    addRoundRect(RectF(z.left - pad, z.bottom - pad, s.right + pad, s.bottom + pad), r, r, Path.Direction.CW)
+                // marc que segueix les dues pantalles (la gran i la tàctil)
+                p.addRoundRect(RectF(big.left - pad, big.top - pad, big.right + pad * 0.5f, big.bottom + pad), r, r, Path.Direction.CW)
+                val sm = Path().apply {
+                    addRoundRect(RectF(small.left - pad, small.top - pad, small.right + pad, small.bottom + pad), r, r, Path.Direction.CW)
                 }
-                p.op(small, Path.Op.UNION)
+                p.op(sm, Path.Op.UNION)
             }
         }
         return p
