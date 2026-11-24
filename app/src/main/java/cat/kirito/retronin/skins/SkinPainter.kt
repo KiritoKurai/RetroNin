@@ -262,7 +262,10 @@ class SkinPainter private constructor(context: Context) {
         solid(cv, skin, path, RectF(cx - r, cy - r, cx + r, cy + r), skin.faceLight.toArgb(), skin.faceDark.toArgb(), r * 0.14f, pressed, d)
 
         when (control) {
-            PadControl.MENU -> drawGear(cv, cx, cy + if (pressed) r * 0.05f else 0f, r * 0.5f, skin.label.toArgb())
+            PadControl.MENU -> drawGear(
+                cv, cx, cy + if (pressed) r * 0.05f else 0f, r * 0.5f,
+                readable(skin.label.toArgb(), skin.faceDark.toArgb()),
+            )
             PadControl.SELECT, PadControl.START -> {
                 text.typeface = medium
                 text.textSize = size * 0.47f
@@ -304,12 +307,12 @@ class SkinPainter private constructor(context: Context) {
         solid(cv, rubber, path, RectF(cx - len / 2, cy - th / 2, cx + len / 2, cy + th / 2), pl, pd, th * 0.16f, pressed, d)
         cv.restore()
         text.typeface = medium
-        text.textSize = size * 0.26f
-        text.letterSpacing = 0.06f
+        text.textSize = size * 0.34f
+        text.letterSpacing = 0.04f
         text.textAlign = Paint.Align.CENTER
         text.color = skin.text.toArgb()
         cv.save(); cv.rotate(-25f, cx, cy)
-        cv.drawText(control.label, cx, cy + th / 2 + size * 0.3f, text)
+        cv.drawText(control.label, cx, cy + th / 2 + size * 0.36f, text)
         cv.restore()
         text.letterSpacing = 0f
     }

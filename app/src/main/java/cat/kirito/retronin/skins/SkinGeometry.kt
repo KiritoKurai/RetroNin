@@ -68,7 +68,7 @@ data class SkinGeometry(
         val tabY = regionTop + max(10 * dp, regionH * 0.03f) + tabH / 2
 
         // amb càpsules, el nom va a sota: cal deixar-hi lloc
-        val bottomY = height - if (pills) max(regionH * 0.15f, 40 * dp) else max(regionH * 0.09f, 24 * dp)
+        val bottomY = height - if (pills) max(regionH * 0.17f, 46 * dp) else max(regionH * 0.09f, 24 * dp)
         val top = tabY + tabH / 2
         val bottom = bottomY - 22 * dp
         val avail = bottom - top
