@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import cat.kirito.retronin.skins.ConsoleSkin
 import cat.kirito.retronin.skins.Skins
 import cat.kirito.retronin.systems.GameSystem
@@ -68,7 +69,12 @@ private fun DrawScope.body(r: Rect, radius: Float, skin: ConsoleSkin) {
         Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent), r.top, r.top + r.height * 0.35f),
         r.topLeft, r.size, CornerRadius(radius),
     )
-    drawRoundRect(Color.White.copy(alpha = 0.35f), r.topLeft, r.size, CornerRadius(radius), style = Stroke(1.2f))
+    // cantell: més marcat si la consola és fosca (així es veu sobre qualsevol fons)
+    val dark = (top.luminance() + bottom.luminance()) / 2 < 0.3f
+    drawRoundRect(
+        Color.White.copy(alpha = if (dark) 0.55f else 0.4f), r.topLeft, r.size, CornerRadius(radius),
+        style = Stroke(if (dark) 2f else 1.4f),
+    )
 }
 
 /** Pantalla encesa amb una posta de sol en miniatura. */
