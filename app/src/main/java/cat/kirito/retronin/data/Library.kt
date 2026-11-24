@@ -30,7 +30,7 @@ data class Game(
     val systemId: String = GameSystem.NDS.id,
     /** URL de la caràtula; null = encara no buscada, "" = no trobada. */
     val cover: String? = null,
-    val extras: List<Companion> = emptyList(),
+    val extras: List<GameFile> = emptyList(),
 ) {
     val system: GameSystem get() = GameSystem.byId(systemId)
 
@@ -41,11 +41,11 @@ data class Game(
     }
 
     /** Fitxers que el joc necessita al costat (p. ex. els .bin d'un .cue). */
-    val companions: List<Companion> get() = extras
+    val companions: List<GameFile> get() = extras
 }
 
 /** Fitxer que acompanya el joc (mateixa carpeta). */
-data class Companion(val name: String, val uri: String, val size: Long)
+data class GameFile(val name: String, val uri: String, val size: Long)
 
 class LibraryRepository private constructor(private val context: Context) {
     private val baseDir: File by lazy {
@@ -116,7 +116,7 @@ class LibraryRepository private constructor(private val context: Context) {
                         val extras = if (f.name.endsWith(".cue", ignoreCase = true)) {
                             cueTracks(uri).mapNotNull { track ->
                                 byName[track.lowercase()]?.let { e ->
-                                    Companion(e.name, DocumentsContract.buildDocumentUriUsingTree(treeUri, e.id).toString(), e.size)
+                                    GameFile(e.name, DocumentsContract.buildDocumentUriUsingTree(treeUri, e.id).toString(), e.size)
                                 }
                             }
                         } else emptyList()
@@ -167,7 +167,7 @@ class LibraryRepository private constructor(private val context: Context) {
         } ?: emptyList()
     }.getOrDefault(emptyList())
 
-    private fun buildGame(id: String, uri: Uri, name: String, size: Long, old: Game?, extras: List<Companion>): Game {
+    private fun buildGame(id: String, uri: Uri, name: String, size: Long, old: Game?, extras: List<GameFile>): Game {
         val system = GameSystem.forFile(name) ?: GameSystem.NDS
         val info = if (system == GameSystem.NDS) NdsHeader.read { context.contentResolver.openInputStream(uri) } else null
         val iconPath = info?.icon?.let { bmp ->
@@ -220,7 +220,7 @@ class LibraryRepository private constructor(private val context: Context) {
                 extras = o.optJSONArray("extras")?.let { a ->
                     List(a.length()) { j ->
                         val e = a.getJSONObject(j)
-                        Companion(e.getString("n"), e.getString("u"), e.optLong("s"))
+                        GameFile(e.getString("n"), e.getString("u"), e.optLong("s"))
                     }
                 } ?: emptyList(),
             )
