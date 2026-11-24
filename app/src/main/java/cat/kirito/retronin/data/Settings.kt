@@ -29,7 +29,12 @@ class SettingsRepository private constructor(context: Context) {
     init {
         // v0.5: en horitzontal, per defecte la pantalla principal gran (híbrida)
         if (prefs.getInt("configVersion", 1) < 2) {
-            prefs.edit().putString("landscapeScreens", "hybrid-top").putInt("configVersion", 2).apply()
+            runCatching {
+                val e = prefs.edit()
+                e.putString("landscapeScreens", "hybrid-top")
+                e.putInt("configVersion", 2)
+                e.apply()
+            }
         }
     }
 
