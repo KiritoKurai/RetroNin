@@ -79,7 +79,7 @@ fun rememberFolderPicker(): () -> Unit {
 }
 
 @Composable
-fun HomeScreen(onOpenGame: (String) -> Unit, onOpenLibrary: () -> Unit) {
+fun HomeScreen(onOpenGame: (String) -> Unit, onOpenLibrary: () -> Unit, onOpenSystem: (String) -> Unit = {}) {
     val context = LocalContext.current
     val library = remember { LibraryRepository.get(context) }
     val settingsRepo = remember { SettingsRepository.get(context) }
@@ -116,6 +116,14 @@ fun HomeScreen(onOpenGame: (String) -> Unit, onOpenLibrary: () -> Unit) {
 
         val recent = games.filter { it.lastPlayed > 0 }.sortedByDescending { it.lastPlayed }.take(12)
         LazyColumn(contentPadding = PaddingValues(bottom = 120.dp)) {
+            val groups = cat.kirito.retronin.ui.systems.systemsWithGames(games)
+            // Diverses consoles: primer el menú de consoles (així no es barreja tot)
+            if (groups.size > 1) item {
+                Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
+                    SectionHeader(Icons.Default.VideogameAsset, "Consoles")
+                }
+                cat.kirito.retronin.ui.systems.ConsolesRow(groups) { onOpenSystem(it.id) }
+            }
             if (recent.isNotEmpty()) {
                 item {
                     Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
@@ -124,9 +132,16 @@ fun HomeScreen(onOpenGame: (String) -> Unit, onOpenLibrary: () -> Unit) {
                     GameRow(recent.map { it.id }, onOpenGame)
                 }
             }
-            GameSystem.entries.forEach { system ->
-                val ofSystem = games.filter { it.system == system }
-                if (ofSystem.isNotEmpty()) item {
+            if (groups.size > 1) {
+                val favorites = games.filter { it.favorite }
+                if (favorites.isNotEmpty()) item {
+                    Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
+                        SectionHeader(Icons.Default.SportsEsports, "Preferits")
+                    }
+                    GameRow(favorites.map { it.id }, onOpenGame)
+                }
+            } else groups.forEach { (system, ofSystem) ->
+                item {
                     Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
                         SectionHeader(Icons.Default.VideogameAsset, system.displayName) {
                             Box(

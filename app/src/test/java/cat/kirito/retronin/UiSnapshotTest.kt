@@ -40,7 +40,12 @@ class UiSnapshotTest {
         Game(
             id = "g$i", uri = "", fileName = "$t.nds", title = t, subtitle = null, publisher = p,
             gameCode = "", iconPath = null, size = 0, lastPlayed = if (i < 3) 1000L - i else 0, favorite = i == 1,
-            cover = "",
+            cover = "", systemId = listOf("nds", "gba", "snes", "psx", "md", "n64")[i % 6],
+        )
+    } + List(5) { i ->
+        Game(
+            id = "x$i", uri = "", fileName = "Joc $i.gba", title = "Joc GBA $i", subtitle = null, publisher = null,
+            gameCode = "", iconPath = null, size = 0, cover = "", systemId = "gba",
         )
     }
 
@@ -83,4 +88,5 @@ class UiSnapshotTest {
     @Test fun controllers() = shot("controllers", "controllers")
     @Test fun settings() = shot("settings", "settings")
     @Test fun detail() = shot("detail", "game/g0")
+    @Test fun system() = shot("system", "system/gba")
 }

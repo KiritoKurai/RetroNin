@@ -93,11 +93,19 @@ fun AppRoot(startRoute: String = "home") {
                             HomeScreen(
                                 onOpenGame = { nav.navigate("game/$it") },
                                 onOpenLibrary = { nav.goTab("library") },
+                                onOpenSystem = { nav.navigate("system/$it") },
                             )
                         }
                         composable("library") { LibraryScreen(onOpenGame = { nav.navigate("game/$it") }) }
                         composable("controllers") { ControllersScreen() }
                         composable("settings") { SettingsScreen() }
+                        composable("system/{id}") { e ->
+                            cat.kirito.retronin.ui.systems.SystemScreen(
+                                e.arguments?.getString("id") ?: "",
+                                onOpenGame = { nav.navigate("game/$it") },
+                                onBack = { nav.popBackStack() },
+                            )
+                        }
                         composable("game/{id}") { e ->
                             GameDetailScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() })
                         }
