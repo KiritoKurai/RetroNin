@@ -31,6 +31,8 @@ data class Game(
     /** URL de la caràtula; null = encara no buscada, "" = no trobada. */
     val cover: String? = null,
     val extras: List<GameFile> = emptyList(),
+    /** ROM de consola dins d'un .zip: nom del fitxer a extreure. */
+    val zipEntry: String? = null,
 ) {
     val system: GameSystem get() = GameSystem.byId(systemId)
 
@@ -115,13 +117,24 @@ class LibraryRepository private constructor(private val context: Context) {
                     val cues = files.filter { it.name.endsWith(".cue", ignoreCase = true) }
                         .associateWith { cue -> cueTracks(docUri(cue)).mapNotNull { byName[it.lowercase()] } }
                     val tracks = cues.values.flatten().map { it.name.lowercase() }.toSet()
+                    // BIOS d'arcade de la carpeta (neogeo.zip...): s'han de copiar al costat de cada joc
+                    val arcadeBios = files.filter { it.name.lowercase() in ARCADE_BIOS }
                     for (f in files) {
-                        var system = GameSystem.forFile(f.name) ?: continue
+                        var zipEntry: String? = null
+                        var system = if (f.name.endsWith(".zip", ignoreCase = true)) {
+                            if (f.name.lowercase() in ARCADE_BIOS) continue
+                            val names = zipNames(docUri(f)) ?: continue
+                            val rom = names.firstOrNull { n ->
+                                GameSystem.forFile(n)?.let { it != GameSystem.PSX && !n.endsWith(".bin", true) } == true
+                            }
+                            if (rom != null) { zipEntry = rom; GameSystem.forFile(rom)!! } else GameSystem.ARCADE
+                        } else GameSystem.forFile(f.name) ?: continue
                         val uri = docUri(f)
                         val isBin = f.name.endsWith(".bin", ignoreCase = true)
                         // un .bin és de Mega Drive només si no és pista d'un disc i és petit (cartutx)
                         if (isBin && (f.name.lowercase() in tracks || f.size > 8L * 1024 * 1024)) continue
-                        val extras = cues[f]?.map { e -> GameFile(e.name, docUri(e).toString(), e.size) } ?: emptyList()
+                        val extras = (cues[f] ?: if (system == GameSystem.ARCADE) arcadeBios else emptyList())
+                            .map { e -> GameFile(e.name, docUri(e).toString(), e.size) }
                         if (f.name.endsWith(".pbp", ignoreCase = true) && isPspPbp(uri)) system = GameSystem.PSP
                         if (cues.containsKey(f)) {
                             if (extras.isEmpty()) continue        // .cue sense pistes: no es pot jugar
@@ -129,8 +142,8 @@ class LibraryRepository private constructor(private val context: Context) {
                         }
                         val id = sha1(uri.toString())
                         val old = previous[id]
-                        found += if (old != null && old.size == f.size) old.copy(extras = extras, systemId = system.id)
-                        else buildGame(id, uri, f.name, f.size, old, extras, system)
+                        found += if (old != null && old.size == f.size) old.copy(extras = extras, systemId = system.id, zipEntry = zipEntry)
+                        else buildGame(id, uri, f.name, f.size, old, extras, system).copy(zipEntry = zipEntry)
                     }
                 }
             }
@@ -207,6 +220,46 @@ class LibraryRepository private constructor(private val context: Context) {
         } ?: false
     }.getOrDefault(false)
 
+    /**
+     * Noms dels fitxers d'un .zip, llegint només el directori central del final
+     * (sense descomprimir res, així és ràpid encara que el zip sigui gros).
+     */
+    private fun zipNames(uri: Uri): List<String>? = runCatching {
+        context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+            java.io.FileInputStream(pfd.fileDescriptor).channel.use { ch ->
+                val size = ch.size()
+                val tailLen = minOf(size, 66_000L).toInt()
+                val tail = java.nio.ByteBuffer.allocate(tailLen).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                ch.position(size - tailLen); while (tail.hasRemaining() && ch.read(tail) > 0) {}
+                val t = tail.array()
+                var eocd = -1
+                for (i in tailLen - 22 downTo 0) {
+                    if (t[i] == 0x50.toByte() && t[i + 1] == 0x4b.toByte() && t[i + 2] == 5.toByte() && t[i + 3] == 6.toByte()) { eocd = i; break }
+                }
+                if (eocd < 0) return@use null
+                tail.position(eocd + 10)
+                val count = tail.short.toInt() and 0xFFFF
+                val cdSize = tail.int.toLong() and 0xFFFFFFFFL
+                val cdOffset = tail.int.toLong() and 0xFFFFFFFFL
+                if (cdSize > 8_000_000 || cdOffset + cdSize > size) return@use null
+                val cd = java.nio.ByteBuffer.allocate(cdSize.toInt()).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                ch.position(cdOffset); while (cd.hasRemaining() && ch.read(cd) > 0) {}
+                val names = mutableListOf<String>()
+                var p = 0
+                repeat(count) {
+                    if (p + 46 > cdSize || cd.getInt(p) != 0x02014b50) return@repeat
+                    val nameLen = cd.getShort(p + 28).toInt() and 0xFFFF
+                    val extraLen = cd.getShort(p + 30).toInt() and 0xFFFF
+                    val commentLen = cd.getShort(p + 32).toInt() and 0xFFFF
+                    if (p + 46 + nameLen > cdSize) return@repeat
+                    names += String(cd.array(), p + 46, nameLen, Charsets.UTF_8)
+                    p += 46 + nameLen + extraLen + commentLen
+                }
+                names.filter { !it.endsWith("/") }
+            }
+        }
+    }.getOrNull()
+
     /** Els discos de Mega CD porten "SEGADISCSYSTEM" a l'inici de la primera pista. */
     private fun isSegaCd(track: Uri): Boolean = runCatching {
         context.contentResolver.openInputStream(track)?.use { input ->
@@ -269,6 +322,7 @@ class LibraryRepository private constructor(private val context: Context) {
                 favorite = o.optBoolean("favorite"),
                 systemId = o.optString("system", GameSystem.NDS.id),
                 cover = if (o.has("cover")) o.getString("cover") else null,
+                zipEntry = o.optString("zipEntry").ifBlank { null },
                 extras = o.optJSONArray("extras")?.let { a ->
                     List(a.length()) { j ->
                         val e = a.getJSONObject(j)
@@ -291,6 +345,7 @@ class LibraryRepository private constructor(private val context: Context) {
                 put("lastPlayed", g.lastPlayed); put("favorite", g.favorite)
                 put("system", g.systemId)
                 g.cover?.let { put("cover", it) }
+                g.zipEntry?.let { put("zipEntry", it) }
                 if (g.extras.isNotEmpty()) put("extras", JSONArray().apply {
                     g.extras.forEach { e -> put(JSONObject().apply { put("n", e.name); put("u", e.uri); put("s", e.size) }) }
                 })
@@ -308,6 +363,9 @@ class LibraryRepository private constructor(private val context: Context) {
         .digest(s.toByteArray()).joinToString("") { "%02x".format(it) }.take(16)
 
     companion object {
+        /** Zips de BIOS d'arcade: no són jocs, però els jocs els necessiten al costat. */
+        val ARCADE_BIOS = setOf("neogeo.zip", "pgm.zip", "skns.zip", "decocass.zip", "isgsm.zip", "nmk004.zip", "ym2608.zip", "cchip.zip", "bubsys.zip", "midssio.zip", "namcoc69.zip", "namcoc70.zip", "namcoc75.zip", "coleco.zip", "msx.zip", "spec128.zip", "spectrum.zip")
+
         @Volatile private var instance: LibraryRepository? = null
         fun get(context: Context) = instance ?: synchronized(this) {
             instance ?: LibraryRepository(context.applicationContext).also { instance = it }

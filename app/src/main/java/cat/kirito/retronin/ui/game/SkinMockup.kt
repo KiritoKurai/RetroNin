@@ -84,7 +84,7 @@ fun SkinMockup(
                 val d = LocalDensity.current
                 val wPx = with(d) { maxWidth.toPx() }
                 val hPx = with(d) { maxHeight.toPx() }
-                val mode = if (!system.hasScreenLayouts) "single"
+                val mode = if (!system.hasScreenLayouts) system.fixedLayout(!landscape)
                     else screenLayout ?: settings.settings.value.let { if (landscape) it.landscapeScreens else it.portraitScreens }
                 val geometry = remember(wPx, hPx, mode, system) {
                     SkinGeometry.compute(wPx, hPx, d.density, screenLayout = mode, system = system)

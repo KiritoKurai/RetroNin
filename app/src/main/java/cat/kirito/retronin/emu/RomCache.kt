@@ -22,7 +22,9 @@ object RomCache {
 
     private fun root(context: Context) = File(context.cacheDir, "roms")
 
-    fun cachedFile(context: Context, game: Game) = File(File(root(context), game.id), game.fileName)
+    /** Fitxer que s'obre amb l'emulador (si la ROM ve dins d'un .zip, l'extreta). */
+    fun cachedFile(context: Context, game: Game) =
+        File(File(root(context), game.id), game.zipEntry?.substringAfterLast('/') ?: game.fileName)
 
     /** Retorna el fitxer local del joc, copiant-lo si cal (amb els seus .bin si és un .cue). [onProgress] rep 0..1. */
     suspend fun prepare(context: Context, game: Game, onProgress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
@@ -34,7 +36,9 @@ object RomCache {
             val f = File(dir, name)
             return f.exists() && f.length() > 0 && (size <= 0 || f.length() == size)
         }
-        if (files.all { (n, _, sz) -> upToDate(n, sz) }) {
+        val ready = if (game.zipEntry != null) target.exists() && target.length() > 0
+        else files.all { (n, _, sz) -> upToDate(n, sz) }
+        if (ready) {
             dir.setLastModified(System.currentTimeMillis())
             return@withContext target
         }
@@ -61,6 +65,18 @@ object RomCache {
             }
             if (out.exists()) out.delete()
             if (!tmp.renameTo(out)) throw IOException("No s'ha pogut preparar $name")
+        }
+        game.zipEntry?.let { entry ->
+            // treu la ROM del zip i esborra el zip copiat (no cal guardar-lo dues vegades)
+            val zipFile = File(dir, game.fileName)
+            java.util.zip.ZipFile(zipFile).use { zf ->
+                val e = zf.getEntry(entry) ?: throw IOException("No s'ha trobat $entry dins del zip")
+                val tmp = File(dir, target.name + ".part")
+                zf.getInputStream(e).use { inp -> tmp.outputStream().use { inp.copyTo(it, 1 shl 20) } }
+                if (target.exists()) target.delete()
+                if (!tmp.renameTo(target)) throw IOException("No s'ha pogut extreure $entry")
+            }
+            if (zipFile != target) zipFile.delete()
         }
         dir.setLastModified(System.currentTimeMillis())
         trim(context, keepId = game.id)

@@ -246,7 +246,7 @@ class GameActivity : ComponentActivity() {
 
         // Disposició híbrida: la pantalla tàctil es dibuixa a dalt a la dreta
         com.swordfish.libretrodroid.LibretroDroid.setSplitHybrid(game.system == GameSystem.NDS && runningMode == "hybrid-top")
-        com.swordfish.libretrodroid.LibretroDroid.setFillViewport(true)
+        com.swordfish.libretrodroid.LibretroDroid.setFillViewport(game.system.fillsScreen)
 
         val data = GLRetroViewData(this).apply {
             coreFilePath = game.system.coreLib
@@ -497,7 +497,7 @@ class GameActivity : ComponentActivity() {
     }
 
     private fun screenLayoutFor(portrait: Boolean): String {
-        if (!game.system.hasScreenLayouts) return "single"
+        if (!game.system.hasScreenLayouts) return game.system.fixedLayout(portrait)
         val s = settingsRepo.settings.value
         return if (portrait) s.portraitScreens else s.landscapeScreens
     }

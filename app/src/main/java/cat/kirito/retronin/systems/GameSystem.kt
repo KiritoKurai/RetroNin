@@ -115,6 +115,38 @@ enum class GameSystem(
             PadControl.A to "○", PadControl.B to "✕", PadControl.X to "△", PadControl.Y to "□",
         ),
     ),
+    N3DS(
+        id = "3ds", displayName = "Nintendo 3DS", shortName = "3DS",
+        extensions = setOf("3ds", "cci", "cxi", "3dsx"),
+        coreLib = "libcitra_libretro_android.so",
+        screenAspect = 400f / 480f,
+        thumbnailsRepo = "Nintendo_-_Nintendo_3DS",
+        buttons = FULL + setOf(PadControl.STICK_L, PadControl.L2, PadControl.R2),
+        defaultSkin = "lite_polar",
+        coreVariables = mapOf(
+            "citra_use_cpu_jit" to "enabled",
+            "citra_use_hw_shaders" to "enabled",
+            "citra_use_shader_jit" to "enabled",
+            "citra_use_hw_shader_cache" to "enabled",
+            "citra_resolution_factor" to "2x",
+            "citra_mouse_touchscreen" to "enabled",
+            "citra_touch_touchscreen" to "enabled",
+            "citra_use_virtual_sd" to "enabled",
+            "citra_use_libretro_save_path" to "LibRetro Default",
+        ),
+        faceLabels = mapOf(PadControl.L2 to "ZL", PadControl.R2 to "ZR"),
+    ),
+    ARCADE(
+        id = "arcade", displayName = "Arcade", shortName = "ARC",
+        extensions = emptySet(),   // .zip que no conté cap ROM de consola
+        coreLib = "libfbneo_libretro_android.so",
+        screenAspect = 4f / 3f,
+        thumbnailsRepo = "FBNeo_-_Arcade_Games",
+        buttons = FULL,
+        defaultSkin = "mega88",
+        coreVariables = mapOf("fbneo-allow-patched-romsets" to "enabled"),
+        faceLabels = mapOf(PadControl.SELECT to "COIN"),
+    ),
     N64(
         id = "n64", displayName = "Nintendo 64", shortName = "N64",
         extensions = setOf("n64", "z64", "v64"),
@@ -281,11 +313,28 @@ enum class GameSystem(
     val hasScreenLayouts: Boolean get() = this == NDS
 
     /** Proporció de la imatge per a una disposició de pantalles. */
-    fun aspectFor(screenLayout: String): Float =
-        if (this == NDS) MelonDs.aspectFor(screenLayout) else screenAspect
+    fun aspectFor(screenLayout: String): Float = when (this) {
+        NDS -> MelonDs.aspectFor(screenLayout)
+        // 3DS: dalt 400x240 i a sota 320x240 (vertical) o una al costat de l'altra (horitzontal)
+        N3DS -> if (screenLayout == "left-right") 720f / 240f else 400f / 480f
+        else -> screenAspect
+    }
 
-    fun variables(screenLayout: String): Map<String, String> =
-        if (this == NDS) MelonDs.defaultVariables(screenLayout) else coreVariables
+    fun variables(screenLayout: String): Map<String, String> = when (this) {
+        NDS -> MelonDs.defaultVariables(screenLayout)
+        N3DS -> coreVariables + ("citra_layout_option" to
+            if (screenLayout == "left-right") "Side by Side" else "Default Top-Bottom Screen")
+        else -> coreVariables
+    }
+
+    /** Disposició de pantalles fixa per orientació (per a les consoles sense opcions). */
+    fun fixedLayout(portrait: Boolean): String = when (this) {
+        N3DS -> if (portrait) "top-bottom" else "left-right"
+        else -> "single"
+    }
+
+    /** La imatge s'estira exactament al forat de la skin (l'arcade té jocs verticals: no). */
+    val fillsScreen: Boolean get() = this != ARCADE
 
     fun labelFor(control: PadControl): String = faceLabels[control] ?: control.label
 

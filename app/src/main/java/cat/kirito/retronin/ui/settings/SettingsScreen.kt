@@ -166,7 +166,7 @@ fun SettingsScreen() {
             Header("Quant a")
             Text(
                 "RetroNin ${cat.kirito.retronin.BuildConfig.VERSION_NAME} · Programari lliure (GPL-3.0)\n" +
-                    "Emulació: melonDS DS, mGBA, Gambatte, FCEUmm, Snes9x, Mupen64Plus-Next, PCSX ReARMed, PPSSPP, Genesis Plus GX, Beetle PCE/NGP/WonderSwan, Handy, Stella i ProSystem (libretro)\n" +
+                    "Emulació: melonDS DS, mGBA, Gambatte, FCEUmm, Snes9x, Mupen64Plus-Next, Citra, PCSX ReARMed, PPSSPP, FBNeo, Genesis Plus GX, Beetle PCE/NGP/WonderSwan, Handy, Stella i ProSystem (libretro)\n" +
                     "Motor: LibretroDroid · No inclou cap joc ni BIOS.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
