@@ -78,7 +78,8 @@ class SkinZoomTest {
                 Box(Modifier.width(411.dp).height(330.dp).clipToBounds()) {
                     SkinMockup(
                         Skins.byId(id),
-                        Modifier.width(411.dp).wrapContentHeight(Alignment.Bottom, unbounded = true).align(Alignment.BottomCenter),
+                        deviceSizeDp = 411f to 914f,
+                        modifier = Modifier.width(411.dp).wrapContentHeight(Alignment.Bottom, unbounded = true).align(Alignment.BottomCenter),
                     )
                 }
             }

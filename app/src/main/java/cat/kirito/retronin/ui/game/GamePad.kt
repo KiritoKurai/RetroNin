@@ -95,7 +95,6 @@ fun GamePadOverlay(
             var mod = Modifier
                 .offset { IntOffset((item.x * wPx - sizePx / 2).roundToInt(), (item.y * hPx - heightPx / 2).roundToInt()) }
                 .width(sizeDp).height(heightDp)
-                .alpha(if (item.visible) opacity else 0.35f)
 
             if (editMode) {
                 mod = mod
@@ -120,11 +119,13 @@ fun GamePadOverlay(
 
             Box(mod) {
                 val active = if (editMode) null else listener
+                val itemAlpha = if (item.visible) opacity else 0.35f
                 when (item.control) {
-                    PadControl.DPAD -> DPad(skin, haptics, active)
+                    PadControl.DPAD -> DPad(skin, haptics, active, itemAlpha)
                     else -> PadButton(
                         item.control, skin, haptics, item.control == PadControl.FAST && fastForwardOn, active,
                         onDark = geometry?.isOnHousing(item.x * wPx, item.y * hPx) ?: true,
+                        alpha = itemAlpha,
                     )
                 }
             }
@@ -140,6 +141,7 @@ private fun PadButton(
     active: Boolean,
     listener: PadListener?,
     onDark: Boolean,
+    alpha: Float,
 ) {
     var pressed by remember { mutableStateOf(false) }
     val view = LocalView.current
@@ -167,6 +169,10 @@ private fun PadButton(
     Canvas(Modifier.fillMaxSize().then(input)) {
         drawIntoCanvas { c ->
             val cv = c.nativeCanvas
+            // L'opacitat s'aplica amb una capa més gran que el botó: així les ombres no es retallen
+            val layer = if (alpha < 1f) cv.saveLayerAlpha(
+                -size.width, -size.height, size.width * 2, size.height * 2, (alpha * 255).toInt(),
+            ) else -1
             when (control) {
                 PadControl.A -> painter.drawFaceButton(cv, skin, size.width, density, 0, "A", pressed)
                 PadControl.B -> painter.drawFaceButton(cv, skin, size.width, density, 1, "B", pressed)
@@ -179,13 +185,14 @@ private fun PadButton(
                 PadControl.FAST -> painter.drawFastButton(cv, skin, size.width, density, pressed, active, accent, onDark)
                 PadControl.DPAD -> Unit
             }
+            if (layer >= 0) cv.restoreToCount(layer)
         }
     }
 }
 
 /** Creu direccional de 8 direccions; envia l'eix DPAD al nucli. */
 @Composable
-private fun DPad(skin: ConsoleSkin, haptics: Boolean, listener: PadListener?) {
+private fun DPad(skin: ConsoleSkin, haptics: Boolean, listener: PadListener?, alpha: Float) {
     var dir by remember { mutableStateOf(Offset.Zero) }
     val view = LocalView.current
 
@@ -215,7 +222,14 @@ private fun DPad(skin: ConsoleSkin, haptics: Boolean, listener: PadListener?) {
 
     val painter = SkinPainter.get(LocalContext.current)
     Canvas(Modifier.fillMaxSize().then(input)) {
-        drawIntoCanvas { painter.drawDPad(it.nativeCanvas, skin, size.width, density, dir.x, dir.y) }
+        drawIntoCanvas {
+            val cv = it.nativeCanvas
+            val layer = if (alpha < 1f) cv.saveLayerAlpha(
+                -size.width / 2, -size.height / 2, size.width * 1.5f, size.height * 1.5f, (alpha * 255).toInt(),
+            ) else -1
+            painter.drawDPad(cv, skin, size.width, density, dir.x, dir.y)
+            if (layer >= 0) cv.restoreToCount(layer)
+        }
     }
 }
 

@@ -53,8 +53,14 @@ private fun rememberDeviceSizeDp(): Pair<Float, Float> {
  * distribució de botons (la desada per l'usuari, si n'hi ha).
  */
 @Composable
-fun SkinMockup(skin: ConsoleSkin, modifier: Modifier = Modifier, landscape: Boolean = false) {
-    val (shortDp, longDp) = rememberDeviceSizeDp()
+fun SkinMockup(
+    skin: ConsoleSkin,
+    modifier: Modifier = Modifier,
+    landscape: Boolean = false,
+    deviceSizeDp: Pair<Float, Float>? = null,   // per a proves; per defecte, el mòbil real
+) {
+    val real = rememberDeviceSizeDp()
+    val (shortDp, longDp) = deviceSizeDp ?: real
     val virtualW = if (landscape) longDp else shortDp
     val virtualH = if (landscape) shortDp else longDp
     val corner = if (landscape) 10.dp else 14.dp
