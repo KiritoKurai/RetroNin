@@ -21,6 +21,16 @@ val Exo2 = FontFamily(
     exo(300), exo(400), exo(500), exo(600), exo(700), exo(800), exo(900),
 )
 
+/** Press Start 2P (OFL): lletra de píxel per als títols i etiquetes d'estil arcade. */
+val Pixel = FontFamily(Font(R.font.press_start))
+
+/** Estil de les etiquetes arcade (títols de secció, insígnies...). */
+fun pixelStyle(size: Float, spacing: Float = 1.5f) = TextStyle(
+    fontFamily = Pixel, fontSize = androidx.compose.ui.unit.TextUnit(size, androidx.compose.ui.unit.TextUnitType.Sp),
+    letterSpacing = androidx.compose.ui.unit.TextUnit(spacing, androidx.compose.ui.unit.TextUnitType.Sp),
+    lineHeight = androidx.compose.ui.unit.TextUnit(size * 1.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+)
+
 private val base = Typography()
 
 val AppTypography = Typography(

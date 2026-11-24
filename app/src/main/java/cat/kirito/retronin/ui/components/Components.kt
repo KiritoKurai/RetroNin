@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -114,37 +117,54 @@ fun CoverCard(
     onLongClick: () -> Unit = {},
     showTitle: Boolean = true,
 ) {
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val accent = MaterialTheme.colorScheme.primary
     Box(
         modifier
+            .pressScale(interaction)
             .aspectRatio(0.8f)
             .clip(RoundedCornerShape(18.dp))
-            .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(18.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+            .border(
+                if (pressed) 2.dp else 1.dp,
+                if (pressed) accent else Color(0x26FFFFFF),
+                RoundedCornerShape(18.dp),
+            )
+            .combinedClickable(
+                interactionSource = interaction, indication = null,
+                onClick = onClick, onLongClick = onLongClick,
+            ),
     ) {
         GameCover(game, Modifier.fillMaxSize())
         // consola del joc, petita a dalt a l'esquerra
         Text(
             game.system.shortName,
-            color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+            style = cat.kirito.retronin.ui.theme.pixelStyle(7f, 1f),
+            color = Color.White,
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(8.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(Color(0x99000000))
-                .padding(horizontal = 6.dp, vertical = 2.dp),
+                .clip(RoundedCornerShape(6.dp))
+                .background(Color(0xB3000000))
+                .border(1.dp, accent.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+                .padding(horizontal = 6.dp, vertical = 4.dp),
         )
         if (showTitle) Box(
             Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color(0xE6000000))),
+                .background(Brush.verticalGradient(0.42f to Color.Transparent, 0.75f to Color(0xB3000000), 1f to Color(0xF2000000))),
         )
         if (showTitle) Text(
             game.title,
             color = Color.White,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+            lineHeight = 16.sp,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+            style = androidx.compose.ui.text.TextStyle(
+                shadow = androidx.compose.ui.graphics.Shadow(Color.Black, androidx.compose.ui.geometry.Offset(0f, 2f), 6f),
+            ),
             modifier = Modifier.align(Alignment.BottomStart).padding(12.dp),
         )
         if (game.favorite) {
@@ -157,52 +177,47 @@ fun CoverCard(
 }
 
 /** Capçalera de secció amb icona en requadre (com a la pantalla d'inici). */
+/** Títol de secció estil arcade: marcador de neó, lletra de píxel i una línia que s'esvaeix. */
 @Composable
 fun SectionHeader(icon: ImageVector, title: String, trailing: (@Composable () -> Unit)? = null) {
+    val accent = MaterialTheme.colorScheme.primary
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Icon(icon, null, tint = accent, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(title.uppercase(), style = cat.kirito.retronin.ui.theme.pixelStyle(11f), color = Color.White)
+        Spacer(Modifier.width(12.dp))
         Box(
-            Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(12.dp)),
-            contentAlignment = Alignment.Center,
-        ) { Icon(icon, null, tint = MaterialTheme.colorScheme.primary) }
-        Spacer(Modifier.width(14.dp))
-        Text(
-            title.uppercase(),
-            style = MaterialTheme.typography.titleMedium,
-            letterSpacing = 2.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.weight(1f),
+            Modifier.weight(1f).height(2.dp).clip(RoundedCornerShape(1.dp))
+                .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.7f), Color.Transparent)))
         )
-        trailing?.invoke()
+        if (trailing != null) { Spacer(Modifier.width(10.dp)); trailing() }
     }
+}
+
+/** En prémer, l'element es fa una mica petit (resposta tàctil fluida). */
+@Composable
+fun Modifier.pressScale(interaction: androidx.compose.foundation.interaction.MutableInteractionSource): Modifier {
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by androidx.compose.animation.core.animateFloatAsState(
+        if (pressed) 0.95f else 1f,
+        androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 600f), label = "press",
+    )
+    return this.graphicsLayer { scaleX = scale; scaleY = scale }
 }
 
 @Composable
 fun Chip(text: String, modifier: Modifier = Modifier) {
     Text(
-        text,
-        style = MaterialTheme.typography.labelMedium,
+        text.uppercase(),
+        style = cat.kirito.retronin.ui.theme.pixelStyle(8f, 1f),
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color(0x66000000))
-            .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(10.dp))
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
+            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+            .padding(horizontal = 8.dp, vertical = 5.dp),
         color = Color.White,
     )
 }
-
-@Suppress("unused")
-private val spacing = Arrangement.spacedBy(8.dp)
-
-@Suppress("unused")
-private fun Modifier.column() = this.then(Modifier)
-
-@Composable
-@Suppress("unused")
-private fun Unused() = Column {}
 
 /** Amplada de les caràtules segons la preferència de l'usuari. */
 fun coverWidth(size: String) = when (size) { "s" -> 118.dp; "l" -> 190.dp; else -> 150.dp }
@@ -227,15 +242,14 @@ fun AppLogo(modifier: Modifier = Modifier) {
             Text(
                 "RetroNin",
                 style = MaterialTheme.typography.headlineMedium.copy(
-                    brush = Brush.linearGradient(listOf(Color.White, MaterialTheme.colorScheme.primary)),
+                    brush = Brush.linearGradient(listOf(Color.White, MaterialTheme.colorScheme.primary, cat.kirito.retronin.ui.theme.Pink)),
                     fontWeight = FontWeight.Black,
                     letterSpacing = 0.5.sp,
                 ),
             )
             Text(
                 "EMULADOR RETRO",
-                style = MaterialTheme.typography.labelSmall,
-                letterSpacing = 3.sp,
+                style = cat.kirito.retronin.ui.theme.pixelStyle(7f, 2f),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

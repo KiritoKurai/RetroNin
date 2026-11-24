@@ -72,10 +72,11 @@ fun SettingsScreen() {
     }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text("Ajustos") },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                title = { Text("AJUSTOS", style = cat.kirito.retronin.ui.theme.pixelStyle(16f, 2f)) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
     ) { padding ->
@@ -176,8 +177,11 @@ fun SettingsScreen() {
 }
 
 @Composable
-private fun Header(text: String) =
-    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+private fun Header(text: String) {
+    Spacer(Modifier.height(6.dp))
+    Text(text.uppercase(), style = cat.kirito.retronin.ui.theme.pixelStyle(10f, 2f), color = MaterialTheme.colorScheme.primary)
+    Spacer(Modifier.height(2.dp))
+}
 
 @Composable
 private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {

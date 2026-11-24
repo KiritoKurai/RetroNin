@@ -72,6 +72,7 @@ import cat.kirito.retronin.skins.ConsoleSkin
 import cat.kirito.retronin.skins.SkinCategory
 import cat.kirito.retronin.skins.Skins
 import cat.kirito.retronin.ui.components.Chip
+import cat.kirito.retronin.ui.components.pressScale
 import cat.kirito.retronin.ui.components.GameCover
 import cat.kirito.retronin.ui.game.GameActivity
 import cat.kirito.retronin.ui.game.SkinMockup
@@ -117,7 +118,7 @@ fun GameDetailScreen(gameId: String, onBack: () -> Unit) {
 
     val skins = Skins.all.filter { category == null || it.category == category }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize()) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(if (landscapePreview) 300.dp else 150.dp),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 120.dp),
@@ -145,8 +146,8 @@ fun GameDetailScreen(gameId: String, onBack: () -> Unit) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.padding(top = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("APARENÇA", letterSpacing = 2.sp, style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                        Text("APARENÇA", style = cat.kirito.retronin.ui.theme.pixelStyle(10f, 2f),
+                            color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
                         Text("${Skins.all.size} skins", color = MaterialTheme.colorScheme.primary,
                             style = MaterialTheme.typography.bodyMedium)
                     }
@@ -178,14 +179,27 @@ fun GameDetailScreen(gameId: String, onBack: () -> Unit) {
                 .background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.background)))
                 .navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp),
         ) {
-            Button(
-                onClick = { if (hasAuto) askResume = true else GameActivity.launch(context, game.id, resume = false) },
-                modifier = Modifier.fillMaxWidth().height(60.dp),
-                shape = RoundedCornerShape(20.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+            // Botó de neó per començar
+            val accent = MaterialTheme.colorScheme.primary
+            val playInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            Row(
+                Modifier
+                    .pressScale(playInteraction)
+                    .fillMaxWidth().height(60.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Brush.horizontalGradient(listOf(accent, cat.kirito.retronin.ui.theme.Pink)))
+                    .clickable(playInteraction, null) {
+                        if (hasAuto) askResume = true else GameActivity.launch(context, game.id, resume = false)
+                    },
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(10.dp))
-                Text(if (hasAuto) "Jugar" else "Iniciar joc", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Icon(Icons.Default.PlayArrow, null, tint = cat.kirito.retronin.ui.theme.Ink)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    if (hasAuto) "JUGAR" else "PRESS START",
+                    style = cat.kirito.retronin.ui.theme.pixelStyle(12f, 2f), color = cat.kirito.retronin.ui.theme.Ink,
+                )
             }
         }
     }

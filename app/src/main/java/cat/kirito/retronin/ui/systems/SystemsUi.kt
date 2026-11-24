@@ -57,6 +57,7 @@ import cat.kirito.retronin.skins.Skins
 import cat.kirito.retronin.systems.GameSystem
 import cat.kirito.retronin.ui.components.CoverCard
 import cat.kirito.retronin.ui.components.coverWidth
+import cat.kirito.retronin.ui.components.pressScale
 import cat.kirito.retronin.ui.game.SkinMockup
 
 /** Consoles que tenen jocs, de la més jugada recentment a la que menys. */
@@ -122,23 +123,23 @@ fun ConsolesRow(groups: List<Pair<GameSystem, List<Game>>>, onOpenSystem: (GameS
 @Composable
 fun ConsoleCard(system: GameSystem, count: Int, onClick: () -> Unit) {
     val c = colorsFor(system)
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Column(
         Modifier
+            .pressScale(interaction)
             .width(150.dp).height(214.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(Brush.verticalGradient(listOf(c.top, c.bottom)))
             .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(24.dp))
-            .clickable(onClick = onClick),
+            .clickable(interaction, null, onClick = onClick),
     ) {
         Box(Modifier.fillMaxWidth().height(126.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.size(120.dp).halo())
             ConsoleArt(system, Modifier.size(128.dp, 112.dp))
         }
         Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 12.dp, bottom = 12.dp)) {
-            Text(
-                system.shortName, color = c.text, fontWeight = FontWeight.Black, fontSize = 24.sp,
-                letterSpacing = 1.sp, maxLines = 1,
-            )
+            Text(system.shortName, color = c.text, style = cat.kirito.retronin.ui.theme.pixelStyle(15f, 1f), maxLines = 1)
+            Spacer(Modifier.height(4.dp))
             Text(
                 system.displayName, color = c.text, fontWeight = FontWeight.SemiBold, fontSize = 12.sp,
                 lineHeight = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -177,7 +178,7 @@ fun SystemScreen(systemId: String, onOpenGame: (String) -> Unit, onBack: () -> U
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 40.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding(),
+        modifier = Modifier.fillMaxSize().statusBarsPadding(),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Box(

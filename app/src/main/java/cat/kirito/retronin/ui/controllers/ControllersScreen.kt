@@ -69,7 +69,7 @@ fun ControllersScreen() {
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp)) {
-        Text("Comandaments", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text("COMANDAMENTS", style = cat.kirito.retronin.ui.theme.pixelStyle(16f, 2f))
         Spacer(Modifier.height(28.dp))
 
         if (pads.isEmpty()) {

@@ -50,9 +50,9 @@ fun LibraryScreen(onOpenGame: (String) -> Unit) {
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Text(
-            "Biblioteca",
-            style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(start = 24.dp, top = 20.dp, bottom = 12.dp),
+            "BIBLIOTECA",
+            style = cat.kirito.retronin.ui.theme.pixelStyle(16f, 2f),
+            modifier = Modifier.padding(start = 24.dp, top = 24.dp, bottom = 16.dp),
         )
         OutlinedTextField(
             value = query, onValueChange = { query = it },

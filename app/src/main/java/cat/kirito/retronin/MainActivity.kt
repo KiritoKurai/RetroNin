@@ -17,6 +17,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -50,13 +54,13 @@ import cat.kirito.retronin.ui.library.LibraryScreen
 import cat.kirito.retronin.ui.settings.SettingsScreen
 import cat.kirito.retronin.ui.theme.RetroNinTheme
 
-private data class Tab(val route: String, val icon: ImageVector, val label: String)
+private data class Tab(val route: String, val icon: ImageVector, val label: String, val short: String)
 
 private val tabs = listOf(
-    Tab("home", Icons.Outlined.Home, "Inici"),
-    Tab("library", Icons.Outlined.GridView, "Biblioteca"),
-    Tab("controllers", Icons.Outlined.SportsEsports, "Comandaments"),
-    Tab("settings", Icons.Outlined.Settings, "Ajustos"),
+    Tab("home", Icons.Outlined.Home, "Inici", "INICI"),
+    Tab("library", Icons.Outlined.GridView, "Biblioteca", "JOCS"),
+    Tab("controllers", Icons.Outlined.SportsEsports, "Comandaments", "PADS"),
+    Tab("settings", Icons.Outlined.Settings, "Ajustos", "AJUSTOS"),
 )
 
 class MainActivity : ComponentActivity() {
@@ -87,8 +91,22 @@ fun AppRoot(startRoute: String = "home") {
                 val nav = rememberNavController()
                 val entry by nav.currentBackStackEntryAsState()
                 val route = entry?.destination?.route
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                    NavHost(nav, startDestination = startRoute) {
+                Box(Modifier.fillMaxSize()) {
+                    cat.kirito.retronin.ui.theme.ArcadeBackground(Modifier.fillMaxSize())
+                    NavHost(
+                        nav, startDestination = startRoute,
+                        // transicions suaus: fos + un lleuger desplaçament
+                        enterTransition = {
+                            androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) +
+                                slideInVertically(androidx.compose.animation.core.tween(260)) { it / 30 }
+                        },
+                        exitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(150)) },
+                        popEnterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) },
+                        popExitTransition = {
+                            androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)) +
+                                slideOutVertically(androidx.compose.animation.core.tween(220)) { it / 30 }
+                        },
+                    ) {
                         composable("home") {
                             HomeScreen(
                                 onOpenGame = { nav.navigate("game/$it") },
@@ -127,37 +145,63 @@ private fun NavHostController.goTab(route: String) = navigate(route) {
     restoreState = true
 }
 
-/** Barra de navegació flotant i arrodonida. */
+/** Barra de navegació flotant: indicador de neó que llisca fins a la pestanya triada. */
 @Composable
 private fun BottomBar(current: String?, onSelect: (String) -> Unit) {
-    Row(
+    val accent = MaterialTheme.colorScheme.primary
+    androidx.compose.foundation.layout.BoxWithConstraints(
         Modifier
             .navigationBarsPadding()
             .padding(horizontal = 20.dp, vertical = 12.dp)
             .fillMaxWidth()
-            .height(72.dp)
+            .height(70.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.96f))
-            .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(24.dp))
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .background(cat.kirito.retronin.ui.theme.Panel.copy(alpha = 0.94f))
+            .border(
+                1.dp,
+                androidx.compose.ui.graphics.Brush.horizontalGradient(
+                    listOf(accent.copy(alpha = 0.55f), Color(0x22FFFFFF), cat.kirito.retronin.ui.theme.Pink.copy(alpha = 0.55f))
+                ),
+                RoundedCornerShape(24.dp),
+            ),
     ) {
-        tabs.forEach { tab ->
-            val selected = current == tab.route
-            val accent = MaterialTheme.colorScheme.primary
-            val tint by animateColorAsState(if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant, label = "tint")
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                Box(
+        val index = tabs.indexOfFirst { it.route == current }.coerceAtLeast(0)
+        val itemW = maxWidth / tabs.size
+        val x by androidx.compose.animation.core.animateDpAsState(
+            itemW * index, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 420f), label = "ind",
+        )
+        Box(
+            Modifier
+                .offset(x = x)
+                .width(itemW)
+                .fillMaxHeight()
+                .padding(6.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(accent.copy(alpha = 0.30f), accent.copy(alpha = 0.06f))))
+                .border(1.5.dp, accent, RoundedCornerShape(18.dp))
+        )
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            tabs.forEach { tab ->
+                val selected = current == tab.route
+                val tint by animateColorAsState(if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant, label = "tint")
+                androidx.compose.foundation.layout.Column(
                     Modifier
-                        .size(width = 64.dp, height = 52.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .then(
-                            if (selected) Modifier.background(accent.copy(alpha = 0.14f))
-                                .border(2.dp, accent, RoundedCornerShape(16.dp)) else Modifier
-                        )
-                        .clickable { onSelect(tab.route) },
-                    contentAlignment = Alignment.Center,
-                ) { Icon(tab.icon, tab.label, tint = tint, modifier = Modifier.size(28.dp)) }
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable(
+                            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                            indication = null,
+                        ) { onSelect(tab.route) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                ) {
+                    Icon(tab.icon, tab.label, tint = tint, modifier = Modifier.size(24.dp))
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(6.dp))
+                    androidx.compose.material3.Text(
+                        tab.short, style = cat.kirito.retronin.ui.theme.pixelStyle(6f, 0.5f),
+                        color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

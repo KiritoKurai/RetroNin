@@ -57,6 +57,10 @@ import cat.kirito.retronin.ui.components.CoverCard
 import cat.kirito.retronin.ui.components.AppLogo
 import cat.kirito.retronin.ui.components.coverWidth
 import cat.kirito.retronin.ui.components.SectionHeader
+import cat.kirito.retronin.ui.components.pressScale
+import androidx.compose.ui.draw.blur
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.material.icons.filled.PlayArrow
 import cat.kirito.retronin.ui.theme.Cyan
 import cat.kirito.retronin.ui.theme.Pink
 import kotlinx.coroutines.launch
@@ -116,6 +120,13 @@ fun HomeScreen(onOpenGame: (String) -> Unit, onOpenLibrary: () -> Unit, onOpenSy
 
         val recent = games.filter { it.lastPlayed > 0 }.sortedByDescending { it.lastPlayed }.take(12)
         LazyColumn(contentPadding = PaddingValues(bottom = 120.dp)) {
+            // L'últim joc, en gran, per continuar d'un toc
+            recent.firstOrNull()?.let { last ->
+                item(key = "continue") {
+                    Spacer(Modifier.height(8.dp))
+                    ContinueCard(last) { onOpenGame(last.id) }
+                }
+            }
             val groups = cat.kirito.retronin.ui.systems.systemsWithGames(games)
             // Primer el menú de consoles (així no es barreja tot), encara que només n'hi hagi una
             if (groups.isNotEmpty()) item {
@@ -124,12 +135,12 @@ fun HomeScreen(onOpenGame: (String) -> Unit, onOpenLibrary: () -> Unit, onOpenSy
                 }
                 cat.kirito.retronin.ui.systems.ConsolesRow(groups) { onOpenSystem(it.id) }
             }
-            if (recent.isNotEmpty()) {
+            if (recent.size > 1) {
                 item {
                     Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
                         SectionHeader(Icons.Default.SportsEsports, "Jocs recents")
                     }
-                    GameRow(recent.map { it.id }, onOpenGame)
+                    GameRow(recent.drop(1).map { it.id }, onOpenGame)
                 }
             }
             val favorites = games.filter { it.favorite }
@@ -179,6 +190,22 @@ private fun EmptyHome(hasFolder: Boolean, scanning: Boolean, onPick: () -> Unit)
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Default.SportsEsports, null, Modifier.size(48.dp), tint = Color.White) }
         Spacer(Modifier.height(20.dp))
+        // "INSERT COIN" parpellejant, com a les recreatives
+        val blink = androidx.compose.animation.core.rememberInfiniteTransition(label = "blink")
+        val alpha by blink.animateFloat(
+            1f, 0.15f,
+            androidx.compose.animation.core.infiniteRepeatable(
+                androidx.compose.animation.core.tween(700, easing = androidx.compose.animation.core.LinearEasing),
+                androidx.compose.animation.core.RepeatMode.Reverse,
+            ),
+            label = "a",
+        )
+        Text(
+            if (scanning) "LOADING..." else "INSERT COIN",
+            style = cat.kirito.retronin.ui.theme.pixelStyle(14f, 2f),
+            color = MaterialTheme.colorScheme.primary.copy(alpha = alpha),
+        )
+        Spacer(Modifier.height(16.dp))
         Text(
             when {
                 scanning -> "Buscant jocs…"
@@ -227,6 +254,65 @@ private fun CrashBanner() {
             }) { Text("Copiar informe") }
             androidx.compose.material3.TextButton(onClick = { cat.kirito.retronin.CrashLog.clear(context); report = null }) {
                 Text("Descartar")
+            }
+        }
+    }
+}
+
+/** Targeta gran per continuar l'últim joc: caràtula, consola i botó de neó. */
+@Composable
+private fun ContinueCard(game: cat.kirito.retronin.data.Game, onOpen: () -> Unit) {
+    val context = LocalContext.current
+    val hasAuto = remember(game.saveName) { cat.kirito.retronin.emu.Saves.hasAutoState(context, game.saveName) }
+    val accent = MaterialTheme.colorScheme.primary
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val shape = RoundedCornerShape(26.dp)
+    Box(
+        Modifier
+            .padding(horizontal = 20.dp)
+            .fillMaxWidth()
+            .height(196.dp)
+            .pressScale(interaction)
+            .clip(shape)
+            .border(1.5.dp, Brush.linearGradient(listOf(accent, Pink)), shape)
+            .clickable(interaction, null, onClick = onOpen),
+    ) {
+        Box(Modifier.fillMaxSize().blur(22.dp)) { cat.kirito.retronin.ui.components.GameCover(game, Modifier.fillMaxSize()) }
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.horizontalGradient(listOf(Color(0xF007080F), Color(0xB307080F), Color(0x6607080F)))
+            )
+        )
+        Row(Modifier.fillMaxSize().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.width(118.dp).aspectRatio(0.8f).clip(RoundedCornerShape(16.dp))
+                    .border(1.dp, Color(0x40FFFFFF), RoundedCornerShape(16.dp))
+            ) { cat.kirito.retronin.ui.components.GameCover(game, Modifier.fillMaxSize()) }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text("CONTINUA", style = cat.kirito.retronin.ui.theme.pixelStyle(9f, 2f), color = accent)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    game.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    color = Color.White, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                Text(game.system.displayName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(14.dp))
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Brush.horizontalGradient(listOf(accent, Pink)))
+                        .clickable { cat.kirito.retronin.ui.game.GameActivity.launch(context, game.id, resume = hasAuto) }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Default.PlayArrow, null, tint = cat.kirito.retronin.ui.theme.Ink, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        if (hasAuto) "CONTINUAR" else "JUGAR",
+                        style = cat.kirito.retronin.ui.theme.pixelStyle(9f, 1f), color = cat.kirito.retronin.ui.theme.Ink,
+                    )
+                }
             }
         }
     }
