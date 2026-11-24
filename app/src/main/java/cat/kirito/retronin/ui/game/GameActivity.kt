@@ -56,6 +56,7 @@ import com.swordfish.libretrodroid.VirtualFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -87,19 +88,18 @@ class GameActivity : ComponentActivity() {
     private var viewportPending = true
     private var selectedControl by mutableStateOf<PadControl?>(null)
     private var gameReady = false
+    /** Es completa quan aquesta activitat s'ha destruït del tot. */
+    val destroyed = kotlinx.coroutines.CompletableDeferred<Unit>()
     private var emulatorStarted by mutableStateOf(false)
     private var prepareProgress by mutableStateOf(0f)
     /** Cert quan el nucli ja s'ha alliberat: a partir d'aquí no es pot tocar el natiu. */
     private var released = false
+    private var aborted = false
 
     private val emulationRunning get() = emuOwner.registry.currentState.isAtLeast(Lifecycle.State.RESUMED)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // L'emulador natiu és únic per procés: si encara hi ha una partida anterior
-        // tancant-se, l'alliberem ara perquè no destrueixi la nova (era la causa dels tancaments).
-        active?.takeIf { it !== this }?.releaseEmulator()
-        active = this
         WindowCompat.setDecorFitsSystemWindows(window, false)
         hideSystemBars()
 
@@ -126,6 +126,14 @@ class GameActivity : ComponentActivity() {
                 finish(); return@launch
             }
             if (isFinishing || isDestroyed) return@launch
+            // L'emulador natiu és únic per procés: esperem que la partida anterior s'acabi
+            // de tancar del tot (vista inclosa) abans de crear-ne una de nova.
+            active?.takeIf { it !== this@GameActivity }?.let { prev ->
+                withTimeoutOrNull(3000) { prev.destroyed.await() }
+                prev.releaseEmulator()
+            }
+            if (isFinishing || isDestroyed) return@launch
+            active = this@GameActivity
             startEmulator(rom.absolutePath)
         }
 
@@ -276,7 +284,7 @@ class GameActivity : ComponentActivity() {
                 }
                 CrashLog.record(this@GameActivity, "Error de l'emulador ($code): $msg")
                 Toast.makeText(this@GameActivity, msg, Toast.LENGTH_LONG).show()
-                released = true // el nucli queda avortat: no el toquem més
+                aborted = true // el nucli queda avortat: no hi cridem res més, però sí que l'alliberarem
                 finish()
             }
         }
@@ -359,13 +367,15 @@ class GameActivity : ComponentActivity() {
     }
 
     private fun persistSram(useEmulationThread: Boolean) {
-        if (!gameReady || released) return
+        if (!gameReady || released || aborted) return
         val sram = runCatching { retroView.serializeSRAM(useEmulationThread) }.getOrNull() ?: return
         saves.writeSram(sram)
     }
 
     private fun quit() {
-        releaseEmulator()
+        // Només desem: el nucli s'allibera a onDestroy, quan la vista OpenGL ja s'ha
+        // desmuntat. Alliberar-lo abans feia que la vista cridés el nucli destruït (petava).
+        persistAll()
         finish()
     }
 
@@ -373,7 +383,7 @@ class GameActivity : ComponentActivity() {
     private fun releaseEmulator() {
         if (released) return
         if (!::retroView.isInitialized) { released = true; return }
-        persistAll()
+        if (!aborted) persistAll()
         released = true
         val st = emuOwner.registry.currentState
         if (st != Lifecycle.State.INITIALIZED && st != Lifecycle.State.DESTROYED) {
@@ -382,7 +392,7 @@ class GameActivity : ComponentActivity() {
     }
 
     private fun persistAll() {
-        if (!gameReady || released) return
+        if (!gameReady || released || aborted) return
         val running = emulationRunning
         persistSram(running)
         if (settingsRepo.settings.value.autoSaveOnExit) {
@@ -402,6 +412,7 @@ class GameActivity : ComponentActivity() {
         super.onDestroy()
         releaseEmulator()
         if (active === this) active = null
+        destroyed.complete(Unit)
     }
 
 
@@ -463,7 +474,7 @@ class GameActivity : ComponentActivity() {
 
     // ---------- Comandaments físics ----------
 
-    private val emulatorUsable get() = ::retroView.isInitialized && !released
+    private val emulatorUsable get() = ::retroView.isInitialized && !released && !aborted
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (!emulatorUsable) return super.dispatchKeyEvent(event)

@@ -57,11 +57,13 @@ object CrashLog {
                 // La traça nativa ve en format binari (tombstone): en traiem només el text llegible
                 val trace = runCatching {
                     info.traceInputStream?.use { it.readBytes() }?.let { bytes ->
-                        String(bytes, Charsets.ISO_8859_1)
+                        val lines = String(bytes, Charsets.ISO_8859_1)
                             .split(Regex("[^\\x20-\\x7E]+"))
                             .filter { it.length >= 6 }
-                            .joinToString("\n")
-                            .take(8000)
+                        // Primer, el que importa: senyal, causa i funcions de l'emulador
+                        val key = Regex("(?i)melonds|retrodroid|libretro|GLThread|SIG[A-Z]+|abort|dereference|fdsan|Cause")
+                        val important = lines.filter { key.containsMatchIn(it) }.distinct().take(80)
+                        (important.joinToString("\n") + "\n--- inici de la traça ---\n" + lines.joinToString("\n")).take(9000)
                     }
                 }.getOrNull()
                 record(context, "$kind: ${info.description ?: ""}\n${trace ?: "(sense traça)"}")
