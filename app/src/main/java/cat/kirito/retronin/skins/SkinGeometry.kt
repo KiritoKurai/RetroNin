@@ -135,9 +135,6 @@ data class SkinGeometry(
         val tabY = h * 0.05f + tabW * 0.3f / 2
         val small = min(btn * 0.62f, side * 0.17f)
         val rowY = if (pills) h * 0.86f else h * 0.9f
-        // Híbrida: el racó de la carcassa al costat de la pantalla tàctil acull menú i avançar
-        val z = deadZone
-        val zBtn = z?.let { min(it.height * 0.36f, small * 1.5f) }
         return PadLayout(
             listOf(
                 item(PadControl.DPAD, lx, cy, min(side * 0.74f, h * 0.44f)),
@@ -147,14 +144,10 @@ data class SkinGeometry(
                 item(PadControl.B, rx, cy + d, btn),
                 item(PadControl.L, lx, tabY, tabW, aspect = 0.3f),
                 item(PadControl.R, rx, tabY, tabW, aspect = 0.3f),
-                if (z != null) item(PadControl.SELECT, lx, rowY, small)
-                else item(PadControl.SELECT, lx - side * 0.2f, rowY, small),
-                if (z != null) item(PadControl.MENU, z.left + z.width * 0.36f, z.center.y, zBtn!!)
-                else item(PadControl.MENU, lx + side * 0.2f, rowY, small * 1.1f),
-                if (z != null) item(PadControl.FAST, z.left + z.width * 0.66f, z.center.y, zBtn!!)
-                else item(PadControl.FAST, rx - side * 0.2f, rowY, small * 1.1f),
-                if (z != null) item(PadControl.START, rx, rowY, small)
-                else item(PadControl.START, rx + side * 0.2f, rowY, small),
+                item(PadControl.SELECT, lx - side * 0.2f, rowY, small),
+                item(PadControl.MENU, lx + side * 0.2f, rowY, small * 1.1f),
+                item(PadControl.FAST, rx - side * 0.2f, rowY, small * 1.1f),
+                item(PadControl.START, rx + side * 0.2f, rowY, small),
             )
         )
     }
@@ -177,7 +170,7 @@ data class SkinGeometry(
             } else if (screenLayout == "hybrid-top" || screenLayout == "largescreen-top") {
                 // Híbrida: laterals una mica més estrets que la resta (la pantalla tàctil
                 // és petita i el racó buit de la imatge es tapa amb la carcassa)
-                val side = min(max(width * 0.155f, 132 * density), width * 0.28f)
+                val side = min(max(width * 0.17f, 140 * density), width * 0.3f)
                 val pad = height * 0.03f
                 var w = width - 2 * (side + pad)
                 var h = w / aspect
