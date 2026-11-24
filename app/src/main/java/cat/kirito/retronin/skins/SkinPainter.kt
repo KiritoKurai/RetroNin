@@ -90,7 +90,7 @@ class SkinPainter private constructor(context: Context) {
         cv.restore()
 
         // Ratlles fines damunt la pantalla (portàtil clàssica)
-        if (skin.housingStripes.isNotEmpty() && g.portrait) {
+        if (skin.housingStripes.isNotEmpty() && g.portrait && s.top - g.pad * 1.1f - 8 * d > g.width * 0.02f) {
             val y0 = s.top - g.pad * 1.1f
             val x0 = s.left; val x1 = s.left + s.width * 0.62f
             skin.housingStripes.forEachIndexed { i, c ->
@@ -304,12 +304,12 @@ class SkinPainter private constructor(context: Context) {
         solid(cv, rubber, path, RectF(cx - len / 2, cy - th / 2, cx + len / 2, cy + th / 2), pl, pd, th * 0.16f, pressed, d)
         cv.restore()
         text.typeface = medium
-        text.textSize = size * 0.3f
-        text.letterSpacing = 0.08f
+        text.textSize = size * 0.26f
+        text.letterSpacing = 0.06f
         text.textAlign = Paint.Align.CENTER
         text.color = skin.text.toArgb()
         cv.save(); cv.rotate(-25f, cx, cy)
-        cv.drawText(control.label, cx, cy + th / 2 + size * 0.36f, text)
+        cv.drawText(control.label, cx, cy + th / 2 + size * 0.3f, text)
         cv.restore()
         text.letterSpacing = 0f
     }
@@ -335,11 +335,12 @@ class SkinPainter private constructor(context: Context) {
             fill.color = OPAQUE; fill.shader = RadialGradient(cx, cy, r * 1.6f, (accent and 0x00FFFFFF) or 0x66000000, accent and 0x00FFFFFF, Shader.TileMode.CLAMP)
             cv.drawCircle(cx, cy, r * 1.6f, fill); fill.shader = null
         }
-        fill.color = if (pressed) 0x33FFFFFF else 0x14FFFFFF
+        // sobre la imatge del joc: discret perquè no molesti
+        fill.color = if (pressed) 0x59000000 else 0x33000000
         cv.drawCircle(cx, cy, r, fill)
-        stroke.color = if (active) accent else 0x40FFFFFF; stroke.strokeWidth = 1.2f * d
+        stroke.color = if (active) accent else 0x4DFFFFFF; stroke.strokeWidth = 1.2f * d
         cv.drawCircle(cx, cy, r, stroke)
-        fill.color = if (active) accent else 0xB3FFFFFF.toInt()
+        fill.color = if (active) accent else 0x8CFFFFFF.toInt()
         for (k in 0..1) {
             val x0 = cx - r * 0.42f + k * r * 0.4f
             val p = Path().apply { moveTo(x0, cy - r * 0.3f); lineTo(x0 + r * 0.4f, cy); lineTo(x0, cy + r * 0.3f); close() }

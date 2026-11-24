@@ -31,10 +31,11 @@ data class SkinGeometry(
 
     /** Cert si el punt (px) cau sobre el marc negre (per triar l'estil del botó d'avançar). */
     fun isOnHousing(x: Float, y: Float): Boolean =
-        if (portrait) y < screen.top else x > screen.left - pad && x < screen.right + pad && y < screen.top
+        if (portrait) y < screen.bottom else x > screen.left - pad && x < screen.right + pad && y < screen.bottom
 
     fun defaultLayout(skin: ConsoleSkin? = null): PadLayout {
-        val base = if (portrait) portraitLayout() else landscapeLayout()
+        val pills = skin?.pillStyle == PillStyle.PILLS
+        val base = if (portrait) portraitLayout(pills) else landscapeLayout(pills)
         val tilt = skin?.abxyTilt ?: 0f
         if (tilt == 0f) return base
         // Inclina el rombe ABXY al voltant del seu centre (estil portàtil clàssic)
@@ -55,7 +56,7 @@ data class SkinGeometry(
     private fun item(c: PadControl, x: Float, y: Float, widthPx: Float, aspect: Float? = null) =
         PadItem(c, x / width, y / height, widthPx / (c.baseSizeDp * density), aspect = aspect)
 
-    private fun portraitLayout(): PadLayout {
+    private fun portraitLayout(pills: Boolean): PadLayout {
         val w = width
         val dp = density
         val regionTop = screen.bottom + pad
@@ -66,7 +67,8 @@ data class SkinGeometry(
         val tabH = tabW * 0.32f
         val tabY = regionTop + max(10 * dp, regionH * 0.03f) + tabH / 2
 
-        val bottomY = height - max(regionH * 0.09f, 24 * dp)
+        // amb càpsules, el nom va a sota: cal deixar-hi lloc
+        val bottomY = height - if (pills) max(regionH * 0.15f, 40 * dp) else max(regionH * 0.09f, 24 * dp)
         val top = tabY + tabH / 2
         val bottom = bottomY - 22 * dp
         val avail = bottom - top
@@ -77,7 +79,6 @@ data class SkinGeometry(
         val acx = w * 0.74f
         val gw = w * 0.36f
 
-        val fastOnTop = screen.top > 34 * dp
         return PadLayout(
             listOf(
                 item(PadControl.DPAD, w * 0.255f, cy, dpadSize),
@@ -90,13 +91,13 @@ data class SkinGeometry(
                 item(PadControl.SELECT, w / 2 - gw * 0.33f, bottomY, w * 0.08f),
                 item(PadControl.MENU, w / 2, bottomY, w * 0.092f),
                 item(PadControl.START, w / 2 + gw * 0.33f, bottomY, w * 0.08f),
-                if (fastOnTop) item(PadControl.FAST, w * 0.9f, screen.top / 2, min(w * 0.08f, screen.top * 0.85f))
-                else item(PadControl.FAST, w * 0.5f, tabY, w * 0.08f),
+                // a la cantonada de la pantalla, semitransparent
+                item(PadControl.FAST, screen.right - w * 0.065f, screen.top + w * 0.065f, w * 0.085f),
             )
         )
     }
 
-    private fun landscapeLayout(): PadLayout {
+    private fun landscapeLayout(pills: Boolean): PadLayout {
         val h = height
         val side = screen.left - pad
         val lx = side / 2
@@ -107,7 +108,7 @@ data class SkinGeometry(
         val tabW = side * 0.62f
         val tabY = h * 0.05f + tabW * 0.3f / 2
         val small = min(btn * 0.62f, side * 0.17f)
-        val rowY = h * 0.9f
+        val rowY = if (pills) h * 0.86f else h * 0.9f
         return PadLayout(
             listOf(
                 item(PadControl.DPAD, lx, cy, min(side * 0.74f, h * 0.44f)),
@@ -133,11 +134,12 @@ data class SkinGeometry(
 
             val screen = if (portrait) {
                 // Tan ample com es pugui; deixem un terç llarg per als controls
+                // La pantalla arriba fins al marc de la consola (sense franja buida a dalt)
                 var w = width * 0.96f
                 var h = w / aspect
-                val maxH = height * 0.62f
+                val maxH = height * 0.64f
                 if (h > maxH) { h = maxH; w = h * aspect }
-                val top = max(height * 0.05f, 30 * density)
+                val top = width * 0.02f + width * 0.022f
                 Rect((width - w) / 2, top, (width + w) / 2, top + h)
             } else {
                 // Laterals justos per a la creu i els botons; la resta per al joc
