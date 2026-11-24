@@ -104,6 +104,8 @@ class SkinPainter private constructor(context: Context) {
         // Placa fosca darrere dels controls (comandament de 8 bits)
         if (skin.panel != null) drawPanel(cv, skin, g)
 
+        drawDeadZonePanel(cv, skin, g)
+
         // 3) Canal de SELECT / START
         if (layout != null && skin.pillStyle == PillStyle.GROOVE) drawGroove(cv, skin, g, layout)
 
@@ -127,9 +129,51 @@ class SkinPainter private constructor(context: Context) {
             val top = (g.width * 0.1f - g.pad).coerceAtLeast(g.width * 0.03f)
             top to g.width * 0.025f
         } else (g.height * 0.035f) to (g.height * 0.035f)
-        return Path().apply {
+        val hole = Path().apply {
             addRoundRect(RectF(s.left, s.top, s.right, s.bottom), floatArrayOf(rt, rt, rt, rt, rb, rb, rb, rb), Path.Direction.CW)
         }
+        // Híbrida: traiem el racó de la còpia petita (amb la cantonada interior arrodonida)
+        g.deadZone?.let { z ->
+            val r = rt * 0.8f
+            val cut = Path().apply {
+                addRoundRect(RectF(z.left, z.top - r, z.right + r, z.bottom), floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, r, r), Path.Direction.CW)
+            }
+            hole.op(cut, Path.Op.DIFFERENCE)
+        }
+        return hole
+    }
+
+    /** Panell decoratiu on hi hauria la pantalla duplicada (mode híbrid). */
+    private fun drawDeadZonePanel(cv: Canvas, skin: ConsoleSkin, g: SkinGeometry) {
+        val z = g.deadZone ?: return
+        val d = g.density
+        // LED d'encesa (del color de la skin)
+        val ledC = (skin.glow ?: Color(0xFF41E07A)).toArgb()
+        val lx = z.left + z.width * 0.14f; val ly = z.top + z.height * 0.2f
+        fill.color = OPAQUE; fill.shader = RadialGradient(lx, ly, 9 * d, (ledC and 0x00FFFFFF) or 0x66000000, ledC and 0x00FFFFFF, Shader.TileMode.CLAMP)
+        cv.drawCircle(lx, ly, 9 * d, fill); fill.shader = null
+        fill.color = ledC; cv.drawCircle(lx, ly, 2.6f * d, fill)
+        // nom de la consola
+        text.typeface = medium
+        text.textAlign = Paint.Align.LEFT
+        text.letterSpacing = 0.18f
+        text.textSize = min(z.height * 0.11f, 13 * d)
+        text.color = 0x8CFFFFFF.toInt()
+        val fm = text.fontMetrics
+        cv.drawText(skin.name.uppercase(), lx + 12 * d, ly - (fm.ascent + fm.descent) / 2, text)
+        text.letterSpacing = 0f; text.textAlign = Paint.Align.CENTER
+        // reixeta d'altaveu de punts
+        val cols = 7; val rows = 3
+        val gap = min(z.width / (cols + 3), 9 * d)
+        val gx = z.centerX() - gap * (cols - 1) / 2; val gy = z.bottom - z.height * 0.28f - gap * (rows - 1) / 2
+        for (r in 0 until rows) for (c in 0 until cols) {
+            val x = gx + c * gap; val y = gy + r * gap
+            fill.color = 0x22FFFFFF; cv.drawCircle(x, y + 0.6f * d, 1.6f * d, fill)
+            fill.color = 0xFF000000.toInt(); cv.drawCircle(x, y, 1.6f * d, fill)
+        }
+        // franja fina que separa de la pantalla petita
+        fill.color = withAlpha(skin.rim.toArgb(), 0.6f)
+        cv.drawRect(z.left + z.width * 0.1f, z.bottom - 2 * d, z.right - z.width * 0.1f, z.bottom - 1 * d, fill)
     }
 
     private fun housingPath(g: SkinGeometry): Path {

@@ -19,7 +19,17 @@ data class SkinGeometry(
     val screen: Rect,          // on es dibuixa el joc (px)
     val portrait: Boolean,
     val density: Float,
+    val mode: String = "top-bottom",
 ) {
+    /**
+     * En la disposició híbrida el nucli mostra la pantalla de dalt dues vegades (gran i
+     * petita). Tapem la petita amb el marc i hi posem un panell decoratiu.
+     */
+    val deadZone: Rect?
+        get() = if (mode == "hybrid-top") Rect(
+            screen.left + screen.width * 2f / 3f, screen.top, screen.right, screen.top + screen.height / 2f,
+        ) else null
+
     /** Marge del marc negre al voltant de les pantalles. */
     val pad: Float get() = if (portrait) width * 0.022f else height * 0.03f
 
@@ -32,6 +42,7 @@ data class SkinGeometry(
     /** Cert si el punt (px) cau sobre el marc negre (per triar l'estil del botó d'avançar). */
     fun isOnHousing(x: Float, y: Float): Boolean =
         if (portrait) y < screen.bottom else x > screen.left - pad && x < screen.right + pad && y < screen.bottom
+            || (deadZone?.contains(androidx.compose.ui.geometry.Offset(x, y)) == true)
 
     fun defaultLayout(skin: ConsoleSkin? = null): PadLayout {
         val pills = skin?.pillStyle == PillStyle.PILLS
@@ -120,7 +131,8 @@ data class SkinGeometry(
                 item(PadControl.R, rx, tabY, tabW, aspect = 0.3f),
                 item(PadControl.SELECT, lx - side * 0.2f, rowY, small),
                 item(PadControl.MENU, lx + side * 0.2f, rowY, small * 1.1f),
-                item(PadControl.FAST, rx - side * 0.2f, rowY, small * 1.1f),
+                deadZone?.let { z -> item(PadControl.FAST, z.right - z.width * 0.18f, z.top + z.height * 0.2f, min(z.height * 0.28f, small * 1.2f)) }
+                    ?: item(PadControl.FAST, rx - side * 0.2f, rowY, small * 1.1f),
                 item(PadControl.START, rx + side * 0.2f, rowY, small),
             )
         )
@@ -152,7 +164,7 @@ data class SkinGeometry(
                 val top = (height - h) / 2
                 Rect((width - w) / 2, top, (width + w) / 2, top + h)
             }
-            return SkinGeometry(width, height, screen, portrait, density)
+            return SkinGeometry(width, height, screen, portrait, density, screenLayout)
         }
     }
 }

@@ -41,7 +41,7 @@ class SkinSnapshotTest {
 
     @Test
     fun landscape() {
-        listOf("lite_polar", "lite_onix", "color98_baia", "pocket89").forEach { id ->
+        listOf("lite_polar", "lite_onix", "color98_baia", "pocket89", "dream98").forEach { id ->
             paparazzi.snapshot(name = "landscape_$id") {
                 SkinMockup(Skins.byId(id), Modifier.fillMaxWidth(), landscape = true)
             }
