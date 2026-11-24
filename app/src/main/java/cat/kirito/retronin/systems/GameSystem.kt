@@ -128,7 +128,10 @@ enum class GameSystem(
             "citra_use_hw_shaders" to "enabled",
             "citra_use_shader_jit" to "enabled",
             "citra_use_hw_shader_cache" to "enabled",
-            "citra_resolution_factor" to "2x",
+            // resolució nativa: el que més ajuda a evitar tirons (els jocs de 3DS són molt pesats)
+            "citra_resolution_factor" to "1x",
+            "citra_use_acc_geo_shaders" to "enabled",
+            "citra_use_acc_mul" to "enabled",
             "citra_mouse_touchscreen" to "enabled",
             "citra_touch_touchscreen" to "enabled",
             "citra_use_virtual_sd" to "enabled",
@@ -315,21 +318,22 @@ enum class GameSystem(
     /** Proporció de la imatge per a una disposició de pantalles. */
     fun aspectFor(screenLayout: String): Float = when (this) {
         NDS -> MelonDs.aspectFor(screenLayout)
-        // 3DS: dalt 400x240 i a sota 320x240 (vertical) o una al costat de l'altra (horitzontal)
-        N3DS -> if (screenLayout == "left-right") 720f / 240f else 400f / 480f
+        // 3DS: dalt 400x240 i a sota 320x240 (vertical); en horitzontal, la de dalt gran
+        // i la tàctil petita al costat (pantalla gran 4 vegades: (400·4 + 320) / (240·4) = 2)
+        N3DS -> if (screenLayout == "large") 2f else 400f / 480f
         else -> screenAspect
     }
 
     fun variables(screenLayout: String): Map<String, String> = when (this) {
         NDS -> MelonDs.defaultVariables(screenLayout)
         N3DS -> coreVariables + ("citra_layout_option" to
-            if (screenLayout == "left-right") "Side by Side" else "Default Top-Bottom Screen")
+            if (screenLayout == "large") "Large Screen, Small Screen" else "Default Top-Bottom Screen")
         else -> coreVariables
     }
 
     /** Disposició de pantalles fixa per orientació (per a les consoles sense opcions). */
     fun fixedLayout(portrait: Boolean): String = when (this) {
-        N3DS -> if (portrait) "top-bottom" else "left-right"
+        N3DS -> if (portrait) "top-bottom" else "large"
         else -> "single"
     }
 
