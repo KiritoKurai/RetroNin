@@ -58,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -291,9 +292,12 @@ private fun SkinCard(
         // El mòbil en vertical, dret al darrere, i l'horitzontal estirat sobre la taula
         // (perspectiva isomètrica: girat i aixafat), tapant només la part de baix del vertical
         Box(Modifier.fillMaxWidth().aspectRatio(0.9f)) {
+            // vertical: lleugerament girat perquè es vegi el lateral
             SkinMockup(
-                skin, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 2.dp).fillMaxWidth(0.40f),
-                system = system,
+                skin,
+                Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = 2.dp).fillMaxWidth(0.40f)
+                    .graphicsLayer { rotationY = -16f; cameraDistance = 14f * density },
+                system = system, depth = 5.dp, depthDir = Offset(1f, 0.12f),
             )
             Box(
                 Modifier
@@ -302,7 +306,11 @@ private fun SkinCard(
                     .graphicsLayer { scaleY = 0.58f; translationY = 6.dp.toPx() },
             ) {
                 Box(Modifier.fillMaxWidth().graphicsLayer { rotationZ = -32f }) {
-                    SkinMockup(skin, Modifier.fillMaxWidth(), landscape = true, system = system)
+                    // el cantell es veu cap avall a la pantalla (direcció desfeta del gir i l'aixafament)
+                    SkinMockup(
+                        skin, Modifier.fillMaxWidth(), landscape = true, system = system,
+                        depth = 6.dp, depthDir = Offset(-0.91f, 1.46f), shadow = true,
+                    )
                 }
             }
             if (selected) {

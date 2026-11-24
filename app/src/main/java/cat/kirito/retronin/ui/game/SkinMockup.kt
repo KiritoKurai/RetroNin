@@ -14,6 +14,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -61,6 +63,11 @@ fun SkinMockup(
     deviceSizeDp: Pair<Float, Float>? = null,   // per a proves; per defecte, el mòbil real
     screenLayout: String? = null,               // per a proves; per defecte, el de la configuració
     system: GameSystem = GameSystem.NDS,
+    /** Gruix del mòbil (0 = pla) i cap on es veu el cantell, en coordenades del mòbil. */
+    depth: androidx.compose.ui.unit.Dp = 0.dp,
+    depthDir: Offset = Offset(0f, 1f),
+    /** Ombra a sota (mòbil estirat sobre una taula). */
+    shadow: Boolean = false,
 ) {
     val real = rememberDeviceSizeDp()
     val (shortDp, longDp) = deviceSizeDp ?: real
@@ -70,12 +77,38 @@ fun SkinMockup(
     val context = LocalContext.current
     val settings = remember { SettingsRepository.get(context) }
 
+    val shape = RoundedCornerShape(corner)
+    androidx.compose.foundation.layout.Box(modifier.aspectRatio(virtualW / virtualH)) {
+    if (shadow && depth > 0.dp) {
+        // ombra difusa projectada a la taula
+        androidx.compose.foundation.layout.Box(
+            Modifier.matchParentSize()
+                .offset(x = depth * depthDir.x * 2.4f, y = depth * depthDir.y * 2.4f)
+                .blur(10.dp)
+                .clip(shape)
+                .background(Color.Black.copy(alpha = 0.55f)),
+        )
+    }
+    if (depth > 0.dp) {
+        // cantell del mòbil: capes successives (metall fosc, més clar a prop de la cara)
+        val steps = 12
+        for (i in steps downTo 1) {
+            val f = i / steps.toFloat()
+            val c = androidx.compose.ui.graphics.lerp(Color(0xFF4A4A56), Color(0xFF14141A), f)
+            androidx.compose.foundation.layout.Box(
+                Modifier.matchParentSize()
+                    .offset(x = depth * depthDir.x * f, y = depth * depthDir.y * f)
+                    .clip(shape)
+                    .background(c),
+            )
+        }
+    }
     BoxWithConstraints(
-        modifier
-            .aspectRatio(virtualW / virtualH)
-            .clip(RoundedCornerShape(corner))
+        Modifier
+            .matchParentSize()
+            .clip(shape)
             .background(Color.Black)
-            .border(1.5.dp, Color(0x40FFFFFF), RoundedCornerShape(corner)),
+            .border(1.5.dp, Color(0x40FFFFFF), shape),
     ) {
         val outer = LocalDensity.current
         val scale = maxWidth.value / virtualW
@@ -102,6 +135,7 @@ fun SkinMockup(
                 )
             }
         }
+    }
     }
 }
 
