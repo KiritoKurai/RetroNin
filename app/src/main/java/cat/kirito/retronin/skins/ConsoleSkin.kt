@@ -6,8 +6,20 @@ import androidx.compose.ui.graphics.Color
 enum class Pattern { NONE, CARBON, PETALS, WAVES, STARS, BRUSHED, DOTS }
 
 enum class SkinCategory(val label: String) {
-    CLASSIC("Clàssiques"), CLEAR("Translúcides"), PASTEL("Pastel"), JAPAN("Japó"), RETRO("Retro"),
+    CLASSIC("Clàssiques"), RETRO_PAD("Comandaments retro"), CLEAR("Translúcides"), PASTEL("Pastel"), JAPAN("Japó"), RETRO("Retro"),
 }
+
+/** Acabat de la cara dels botons. */
+enum class FaceStyle {
+    CONVEX,   // bombat i brillant (consola moderna)
+    CONCAVE,  // còncau, amb el centre enfonsat (comandaments de 16 bits)
+    RUBBER,   // goma mat, sense brillantor (comandaments de 8 bits)
+}
+
+enum class DPadStyle { CROSS_3D, FLAT }
+
+/** SELECT / START: dins d'un canal, o càpsules de goma inclinades amb el nom a sota. */
+enum class PillStyle { GROOVE, PILLS }
 
 /**
  * Una skin és el "material" de la consola. Totes comparteixen el mateix disseny
@@ -44,6 +56,16 @@ data class ConsoleSkin(
     val abxy: List<Pair<Color, Color>>? = null, // colors propis (clar, fosc) per A, B, X, Y
     val abxyLabel: Color? = null,
     val glow: Color? = null,             // halo en prémer
+
+    // Estil (per a les skins inspirades en comandaments retro)
+    val faceStyle: FaceStyle = FaceStyle.CONVEX,
+    val dpadStyle: DPadStyle = DPadStyle.CROSS_3D,
+    val pillStyle: PillStyle = PillStyle.GROOVE,
+    val abxyTilt: Float = 0f,            // graus: inclina el rombe ABXY (p. ex. -25 = estil portàtil clàssic)
+    val housingStripes: List<Color> = emptyList(), // ratlles fines damunt la pantalla
+    val panel: Color? = null,            // placa fosca darrere els controls
+    val panelStripes: Color? = null,
+    val speakerSlots: Boolean = false,   // reixeta d'altaveu en diagonal
 ) {
     fun faceFor(index: Int): Pair<Color, Color> = abxy?.getOrNull(index) ?: (faceLight to faceDark)
 }

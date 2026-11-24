@@ -86,6 +86,7 @@ fun GameDetailScreen(gameId: String, onBack: () -> Unit) {
     val skinVersion by settingsRepo.gameSkinVersion.collectAsState()
     val selectedSkin = remember(skinVersion, gameId) { settingsRepo.gameSkin(gameId) }
     var category by remember { mutableStateOf<SkinCategory?>(null) }
+    var landscapePreview by remember { mutableStateOf(false) }
     var askResume by remember { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
     val saves = remember(game.saveName) { Saves(context, game.saveName) }
@@ -118,7 +119,7 @@ fun GameDetailScreen(gameId: String, onBack: () -> Unit) {
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(160.dp),
+            columns = GridCells.Adaptive(if (landscapePreview) 300.dp else 150.dp),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 120.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -149,6 +150,11 @@ fun GameDetailScreen(gameId: String, onBack: () -> Unit) {
                             style = MaterialTheme.typography.bodyMedium)
                     }
                     Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(!landscapePreview, { landscapePreview = false }, { Text("Vertical") })
+                        FilterChip(landscapePreview, { landscapePreview = true }, { Text("Horitzontal") })
+                    }
+                    Spacer(Modifier.height(6.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         item { FilterChip(category == null, { category = null }, { Text("Totes") }) }
                         items(SkinCategory.entries.filter { c -> Skins.all.any { it.category == c } }) { c ->
@@ -159,7 +165,9 @@ fun GameDetailScreen(gameId: String, onBack: () -> Unit) {
             }
 
             items(skins, key = { it.id }) { skin ->
-                SkinCard(skin, selected = skin.id == selectedSkin) { settingsRepo.setGameSkin(game.id, skin.id) }
+                SkinCard(skin, selected = skin.id == selectedSkin, landscape = landscapePreview) {
+                    settingsRepo.setGameSkin(game.id, skin.id)
+                }
             }
         }
 
@@ -241,33 +249,32 @@ private fun RoundIcon(onClick: () -> Unit, content: @Composable () -> Unit) {
     ) { content() }
 }
 
-/** Targeta d'una skin: mòbil en vertical i en horitzontal, com una foto de producte. */
+/** Targeta d'una skin: el mòbil tal com es veurà en jugar. */
 @Composable
-private fun SkinCard(skin: ConsoleSkin, selected: Boolean, onClick: () -> Unit) {
+private fun SkinCard(skin: ConsoleSkin, selected: Boolean, landscape: Boolean, onClick: () -> Unit) {
     val accent = MaterialTheme.colorScheme.primary
     Column(
         Modifier
             .clip(RoundedCornerShape(22.dp))
             .background(
-                if (selected) Brush.verticalGradient(listOf(accent.copy(alpha = 0.25f), MaterialTheme.colorScheme.surface))
+                if (selected) Brush.verticalGradient(listOf(accent.copy(alpha = 0.22f), MaterialTheme.colorScheme.surface))
                 else Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface))
             )
             .border(if (selected) 2.dp else 1.dp, if (selected) accent else Color(0x22FFFFFF), RoundedCornerShape(22.dp))
             .clickable(onClick = onClick)
-            .padding(12.dp),
+            .padding(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
-            SkinMockup(skin, Modifier.align(Alignment.TopEnd).padding(end = 6.dp).width(66.dp))
-            SkinMockup(skin, Modifier.align(Alignment.BottomStart).offset(y = (-6).dp).width(124.dp), landscape = true)
+        Box {
+            SkinMockup(skin, Modifier.fillMaxWidth(if (landscape) 1f else 0.82f), landscape = landscape)
             if (selected) {
                 Box(
-                    Modifier.align(Alignment.TopStart).size(30.dp).clip(CircleShape).background(accent),
+                    Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8).dp).size(28.dp).clip(CircleShape).background(accent),
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Default.Check, null, tint = Color.Black, modifier = Modifier.size(18.dp)) }
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(10.dp))
         Text(skin.name, fontWeight = FontWeight.SemiBold, color = if (selected) accent else Color.White)
         Text(skin.category.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

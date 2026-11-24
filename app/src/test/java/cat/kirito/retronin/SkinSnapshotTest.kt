@@ -6,6 +6,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -30,6 +35,21 @@ class SkinSnapshotTest {
         Skins.all.forEach { skin ->
             paparazzi.snapshot(name = "portrait_${skin.id}") {
                 SkinMockup(skin, Modifier.fillMaxWidth())
+            }
+        }
+    }
+
+    /** Zoom dels controls a mida real per revisar ombres i relleu. */
+    @Test
+    fun zoom() {
+        listOf("blanca", "negra", "pocket89", "vuitbits", "setzebits", "robi").forEach { id ->
+            paparazzi.snapshot(name = "zoom_$id") {
+                Box(Modifier.width(411.dp).height(330.dp).clipToBounds()) {
+                    SkinMockup(
+                        Skins.byId(id),
+                        Modifier.width(411.dp).wrapContentHeight(Alignment.Bottom, unbounded = true).align(Alignment.BottomCenter),
+                    )
+                }
             }
         }
     }

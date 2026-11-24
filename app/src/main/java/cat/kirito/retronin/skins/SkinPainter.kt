@@ -88,8 +88,25 @@ class SkinPainter private constructor(context: Context) {
         stroke.clearShadowLayer()
         cv.restore()
 
+        // Ratlles fines damunt la pantalla (portàtil clàssica)
+        if (skin.housingStripes.isNotEmpty() && g.portrait) {
+            val y0 = s.top - g.pad * 1.1f
+            val x0 = s.left; val x1 = s.left + s.width * 0.62f
+            skin.housingStripes.forEachIndexed { i, c ->
+                fill.color = c.toArgb()
+                val y = y0 - i * 4.5f * d
+                cv.drawRect(x0, y - 1.3f * d, x1, y + 1.3f * d, fill)
+            }
+        }
+
+        // Placa fosca darrere dels controls (comandament de 8 bits)
+        if (skin.panel != null) drawPanel(cv, skin, g)
+
         // 3) Canal de SELECT / START
-        if (layout != null) drawGroove(cv, skin, g, layout)
+        if (layout != null && skin.pillStyle == PillStyle.GROOVE) drawGroove(cv, skin, g, layout)
+
+        // Reixeta d'altaveu
+        if (skin.speakerSlots) drawSpeaker(cv, skin, g)
 
         // 4) Cantell de la consola
         val corner = (if (g.portrait) w else h) * 0.11f
@@ -123,6 +140,59 @@ class SkinPainter private constructor(context: Context) {
             p.addRoundRect(RectF(s.left - pad, h * 0.015f, s.right + pad, h * 0.985f), r, r, Path.Direction.CW)
         }
         return p
+    }
+
+    private fun drawPanel(cv: Canvas, skin: ConsoleSkin, g: SkinGeometry) {
+        if (g.portrait) {
+            val top = g.screen.bottom + g.pad * 2.2f
+            panelRect(cv, skin, g, RectF(g.width * 0.04f, top, g.width * 0.96f, g.height - g.pad * 1.6f))
+        } else {
+            val side = g.screen.left - g.pad * 1.5f
+            panelRect(cv, skin, g, RectF(g.pad, g.height * 0.08f, side, g.height * 0.92f))
+            panelRect(cv, skin, g, RectF(g.width - side, g.height * 0.08f, g.width - g.pad, g.height * 0.92f))
+        }
+    }
+
+    private fun panelRect(cv: Canvas, skin: ConsoleSkin, g: SkinGeometry, rect: RectF) {
+        val d = g.density
+        val rad = 10 * d
+        // relleu: llum a sota (la placa està enfonsada)
+        fill.color = 0x66FFFFFF
+        cv.drawRoundRect(RectF(rect.left, rect.top + d, rect.right, rect.bottom + d), rad, rad, fill)
+        fill.color = skin.panel!!.toArgb()
+        cv.drawRoundRect(rect, rad, rad, fill)
+        cv.save()
+        cv.clipPath(Path().apply { addRoundRect(rect, rad, rad, Path.Direction.CW) })
+        stroke.color = 0xFF000000.toInt(); stroke.strokeWidth = 8 * d
+        stroke.setShadowLayer(5 * d, 0f, 2 * d, 0x80000000.toInt())
+        cv.drawRoundRect(RectF(rect.left - 4 * d, rect.top - 4 * d, rect.right + 4 * d, rect.bottom + 4 * d), rad, rad, stroke)
+        stroke.clearShadowLayer()
+        // ratlles horitzontals característiques
+        skin.panelStripes?.let { c ->
+            fill.color = c.toArgb()
+            for (i in 0..2) {
+                val y = rect.top + 14 * d + i * 7 * d
+                cv.drawRect(rect.left + 12 * d, y, rect.right - 12 * d, y + 2.2f * d, fill)
+            }
+        }
+        cv.restore()
+    }
+
+    private fun drawSpeaker(cv: Canvas, skin: ConsoleSkin, g: SkinGeometry) {
+        val d = g.density
+        val cx = if (g.portrait) g.width * 0.84f else g.width - g.pad * 3f
+        val cy = if (g.portrait) g.height - (g.height - g.screen.bottom) * 0.12f else g.height * 0.88f
+        val slotL = 30 * d; val gap = 7 * d
+        cv.save(); cv.rotate(-28f, cx, cy)
+        for (i in -2..3) {
+            val x = cx + i * gap
+            val r = RectF(x - 1.6f * d, cy - slotL / 2, x + 1.6f * d, cy + slotL / 2)
+            fill.color = 0x66FFFFFF
+            cv.drawRoundRect(RectF(r.left, r.top + d, r.right, r.bottom + d), 2 * d, 2 * d, fill)
+            fill.color = opaque(shade(skin.bodyBottom.toArgb(), -0.35f))
+            cv.drawRoundRect(r, 2 * d, 2 * d, fill)
+        }
+        cv.restore()
     }
 
     private fun drawGroove(cv: Canvas, skin: ConsoleSkin, g: SkinGeometry, layout: PadLayout) {
@@ -183,6 +253,9 @@ class SkinPainter private constructor(context: Context) {
 
     /** SELECT / START: botó petit amb el nom imprès al costat. MENÚ: engranatge. */
     fun drawSmallButton(cv: Canvas, skin: ConsoleSkin, size: Float, d: Float, control: PadControl, pressed: Boolean) {
+        if (skin.pillStyle == PillStyle.PILLS && control != PadControl.MENU) {
+            drawPill(cv, skin, size, d, control, pressed); return
+        }
         val r = size * 0.44f
         val cx = size / 2; val cy = size / 2
         val path = { grow: Float -> Path().apply { addCircle(cx, cy, r + grow, Path.Direction.CW) } }
@@ -208,6 +281,34 @@ class SkinPainter private constructor(context: Context) {
             }
             else -> Unit
         }
+    }
+
+    /** Càpsula de goma inclinada amb el nom imprès a sota (comandaments clàssics). */
+    private fun drawPill(cv: Canvas, skin: ConsoleSkin, size: Float, d: Float, control: PadControl, pressed: Boolean) {
+        val cx = size / 2; val cy = size * 0.42f
+        val len = size * 1.15f; val th = size * 0.34f
+        cv.save(); cv.rotate(-25f, cx, cy)
+        val path = { grow: Float ->
+            Path().apply {
+                addRoundRect(RectF(cx - len / 2 - grow, cy - th / 2 - grow, cx + len / 2 + grow, cy + th / 2 + grow),
+                    th / 2 + grow, th / 2 + grow, Path.Direction.CW)
+            }
+        }
+        seat(cv, skin, path, th * 0.18f, d)
+        val rubber = skin.copy(faceStyle = FaceStyle.RUBBER)
+        val pl = if (skin.faceStyle == FaceStyle.CONVEX) skin.faceLight.toArgb() else 0xFF7A7A82.toInt()
+        val pd = if (skin.faceStyle == FaceStyle.CONVEX) skin.faceDark.toArgb() else 0xFF5E5E66.toInt()
+        solid(cv, rubber, path, RectF(cx - len / 2, cy - th / 2, cx + len / 2, cy + th / 2), pl, pd, th * 0.16f, pressed, d)
+        cv.restore()
+        text.typeface = medium
+        text.textSize = size * 0.3f
+        text.letterSpacing = 0.08f
+        text.textAlign = Paint.Align.CENTER
+        text.color = skin.text.toArgb()
+        cv.save(); cv.rotate(-25f, cx, cy)
+        cv.drawText(control.label, cx, cy + th / 2 + size * 0.36f, text)
+        cv.restore()
+        text.letterSpacing = 0f
     }
 
     /** Avançament ràpid: botó "fantasma" sobre el marc negre, o botó petit sobre la carcassa. */
@@ -256,7 +357,11 @@ class SkinPainter private constructor(context: Context) {
         val box = RectF(off, off, off + ds, off + ds)
 
         seat(cv, skin, path, a * 0.09f, d)
-        solid(cv, skin, path, box, skin.faceLight.toArgb(), skin.faceDark.toArgb(), a * 0.12f, false, d)
+        val flat = skin.dpadStyle == DPadStyle.FLAT
+        solid(
+            cv, if (flat) skin.copy(faceStyle = FaceStyle.RUBBER) else skin, path, box,
+            skin.faceLight.toArgb(), skin.faceDark.toArgb(), a * (if (flat) 0.08f else 0.12f), false, d,
+        )
 
         val cx = size / 2; val cy = size / 2
         // braç premut: s'enfonsa una mica
@@ -270,6 +375,20 @@ class SkinPainter private constructor(context: Context) {
             cv.restore()
         }
 
+        if (flat) {
+            // fletxes en relleu i cercle central, com les creus de goma clàssiques
+            listOf(0f to -1f, 0f to 1f, -1f to 0f, 1f to 0f).forEach { (dx, dy) ->
+                val tipX = cx + dx * a * 1.22f; val tipY = cy + dy * a * 1.22f
+                val bx = cx + dx * a * 0.92f; val by = cy + dy * a * 0.92f
+                val px = -dy * a * 0.18f; val py = dx * a * 0.18f
+                val p = Path().apply { moveTo(tipX, tipY); lineTo(bx + px, by + py); lineTo(bx - px, by - py); close() }
+                fill.color = skin.markHighlight.toArgb(); cv.save(); cv.translate(0f, d); cv.drawPath(p, fill); cv.restore()
+                fill.color = skin.mark.toArgb(); cv.drawPath(p, fill)
+            }
+            stroke.color = skin.mark.toArgb(); stroke.strokeWidth = 1.5f * d
+            cv.drawCircle(cx, cy, a * 0.3f, stroke)
+            return
+        }
         // ranures gravades
         val ml = a * 0.36f; val inset = a * 0.32f
         mark(cv, skin, cx, off + inset, cx, off + inset + ml, d)
@@ -359,12 +478,23 @@ class SkinPainter private constructor(context: Context) {
         )
         cv.drawPath(shape, fill)
         fill.shader = null
+        if (skin.faceStyle == FaceStyle.CONCAVE) {
+            // còncau: el centre s'enfonsa (més fosc a dalt, llum a baix)
+            val inner = RectF(box.left + box.width() * 0.12f, box.top + box.height() * 0.12f,
+                box.right - box.width() * 0.12f, box.bottom - box.height() * 0.12f)
+            fill.color = OPAQUE; fill.shader = LinearGradient(
+                0f, inner.top, 0f, inner.bottom, shade(dark, -0.12f), shade(light, 0.06f), Shader.TileMode.CLAMP,
+            )
+            cv.drawOval(inner, fill); fill.shader = null
+        }
 
         cv.save(); cv.clipPath(shape)
         // reflex especular
         val hx = box.left + box.width() * 0.35f; val hy = box.top + box.height() * 0.2f
         val hr = max(box.width(), box.height()) * 0.6f
         val spec = when {
+            skin.faceStyle == FaceStyle.RUBBER -> 0x14FFFFFF          // goma: gairebé sense brillantor
+            skin.faceStyle == FaceStyle.CONCAVE -> 0x33FFFFFF
             pressed -> 0x26FFFFFF
             luminance(dark) < 0.35f -> 0x33FFFFFF          // plàstic fosc: reflex més discret
             else -> 0x8CFFFFFF.toInt()

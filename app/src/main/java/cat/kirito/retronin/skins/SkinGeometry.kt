@@ -30,7 +30,23 @@ data class SkinGeometry(
     fun isOnHousing(x: Float, y: Float): Boolean =
         if (portrait) y < screen.top + screen.height / 2 else x > screen.left - pad && x < screen.right + pad
 
-    fun defaultLayout(): PadLayout = if (portrait) portraitLayout() else landscapeLayout()
+    fun defaultLayout(skin: ConsoleSkin? = null): PadLayout {
+        val base = if (portrait) portraitLayout() else landscapeLayout()
+        val tilt = skin?.abxyTilt ?: 0f
+        if (tilt == 0f) return base
+        // Inclina el rombe ABXY al voltant del seu centre (estil portàtil clàssic)
+        val face = base.items.filter { it.control.isFaceButton }
+        val cx = face.map { it.x * width }.average().toFloat()
+        val cy = face.map { it.y * height }.average().toFloat()
+        val a = Math.toRadians(tilt.toDouble())
+        val c = kotlin.math.cos(a).toFloat(); val sn = kotlin.math.sin(a).toFloat()
+        return PadLayout(base.items.map { item ->
+            if (!item.control.isFaceButton) item else {
+                val dx = item.x * width - cx; val dy = item.y * height - cy
+                item.copy(x = (cx + dx * c - dy * sn) / width, y = (cy + dx * sn + dy * c) / height)
+            }
+        })
+    }
 
     /** Crea un element amb la mida desitjada en px (amplada). */
     private fun item(c: PadControl, x: Float, y: Float, widthPx: Float) =

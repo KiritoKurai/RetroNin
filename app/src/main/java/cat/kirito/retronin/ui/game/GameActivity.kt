@@ -189,7 +189,7 @@ class GameActivity : ComponentActivity() {
                     val hPx = with(d) { maxHeight.toPx() }
                     val sideBySide = (if (wPx < hPx) s.portraitScreens else s.landscapeScreens) == "left-right"
                     val g = remember(wPx, hPx, sideBySide) { SkinGeometry.compute(wPx, hPx, d.density, sideBySide = sideBySide) }
-                    LaunchedEffect(g) {
+                    LaunchedEffect(g, skinId) {
                         geometry = g
                         if (!editing) layout = loadLayout()
                         viewportPending = true
@@ -218,7 +218,7 @@ class GameActivity : ComponentActivity() {
                         LayoutEditorBar(
                             selected = selectedControl?.let { c -> currentLayout.items.first { it.control == c } },
                             onChange = { layout = currentLayout.replace(it) },
-                            onReset = { layout = g.defaultLayout() },
+                            onReset = { layout = g.defaultLayout(skin) },
                             onDone = { finishEditing(save = true) },
                             onCancel = { finishEditing(save = false) },
                         )
@@ -418,7 +418,7 @@ class GameActivity : ComponentActivity() {
 
     private fun loadLayout(): PadLayout? {
         val g = geometry ?: return null
-        return PadLayout.fromJson(settingsRepo.loadPadLayout(layoutKey()), g.defaultLayout())
+        return PadLayout.fromJson(settingsRepo.loadPadLayout(layoutKey()), g.defaultLayout(Skins.byId(skinId)))
     }
 
     // ---------- Comandaments físics ----------
