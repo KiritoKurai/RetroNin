@@ -59,6 +59,7 @@ import cat.kirito.retronin.ui.components.coverWidth
 import cat.kirito.retronin.ui.components.SectionHeader
 import cat.kirito.retronin.ui.components.pressScale
 import androidx.compose.ui.draw.blur
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material.icons.filled.PlayArrow
 import cat.kirito.retronin.ui.theme.Cyan
