@@ -187,18 +187,18 @@ fun GameDetailScreen(gameId: String, onBack: () -> Unit) {
                     .pressScale(playInteraction)
                     .fillMaxWidth().height(60.dp)
                     .clip(RoundedCornerShape(20.dp))
-                    .background(Brush.horizontalGradient(listOf(accent, cat.kirito.retronin.ui.theme.Pink)))
+                    .background(cat.kirito.retronin.ui.theme.accentBrush())
                     .clickable(playInteraction, null) {
                         if (hasAuto) askResume = true else GameActivity.launch(context, game.id, resume = false)
                     },
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Default.PlayArrow, null, tint = cat.kirito.retronin.ui.theme.Ink)
+                Icon(Icons.Default.PlayArrow, null, tint = cat.kirito.retronin.ui.theme.LocalAccent.current.onGradient)
                 Spacer(Modifier.width(10.dp))
                 Text(
                     if (hasAuto) "JUGAR" else "PRESS START",
-                    style = cat.kirito.retronin.ui.theme.pixelStyle(12f, 2f), color = cat.kirito.retronin.ui.theme.Ink,
+                    style = cat.kirito.retronin.ui.theme.pixelStyle(12f, 2f), color = cat.kirito.retronin.ui.theme.LocalAccent.current.onGradient,
                 )
             }
         }

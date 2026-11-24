@@ -186,7 +186,7 @@ private fun EmptyHome(hasFolder: Boolean, scanning: Boolean, onPick: () -> Unit)
             Modifier
                 .size(96.dp)
                 .clip(RoundedCornerShape(28.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF3A1D7A), Pink)))
+                .background(Brush.linearGradient(cat.kirito.retronin.ui.theme.LocalAccent.current.gradient))
                 .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(28.dp)),
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Default.SportsEsports, null, Modifier.size(48.dp), tint = Color.White) }
@@ -275,7 +275,7 @@ private fun ContinueCard(game: cat.kirito.retronin.data.Game, onOpen: () -> Unit
             .height(196.dp)
             .pressScale(interaction)
             .clip(shape)
-            .border(1.5.dp, Brush.linearGradient(listOf(accent, Pink)), shape)
+            .border(1.5.dp, cat.kirito.retronin.ui.theme.accentBrush(), shape)
             .clickable(interaction, null, onClick = onOpen),
     ) {
         Box(Modifier.fillMaxSize().blur(22.dp)) { cat.kirito.retronin.ui.components.GameCover(game, Modifier.fillMaxSize()) }
@@ -302,16 +302,16 @@ private fun ContinueCard(game: cat.kirito.retronin.data.Game, onOpen: () -> Unit
                 Row(
                     Modifier
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Brush.horizontalGradient(listOf(accent, Pink)))
+                        .background(cat.kirito.retronin.ui.theme.accentBrush())
                         .clickable { cat.kirito.retronin.ui.game.GameActivity.launch(context, game.id, resume = hasAuto) }
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Default.PlayArrow, null, tint = cat.kirito.retronin.ui.theme.Ink, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.PlayArrow, null, tint = cat.kirito.retronin.ui.theme.LocalAccent.current.onGradient, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
                         if (hasAuto) "CONTINUAR" else "JUGAR",
-                        style = cat.kirito.retronin.ui.theme.pixelStyle(9f, 1f), color = cat.kirito.retronin.ui.theme.Ink,
+                        style = cat.kirito.retronin.ui.theme.pixelStyle(9f, 1f), color = cat.kirito.retronin.ui.theme.LocalAccent.current.onGradient,
                     )
                 }
             }

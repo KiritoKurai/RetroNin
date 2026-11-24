@@ -17,7 +17,7 @@ data class AppSettings(
     val autoSaveOnExit: Boolean = true,
     val fastForwardSpeed: Int = 2,
     val filter: String = "sharp", // sharp | smooth | lcd | upscale
-    val accent: String = "menta",  // color principal de la interfície
+    val accent: String = "neo",  // color principal de la interfície
     val coverSize: String = "m",   // s | m | l
     val showTitles: Boolean = true,
 )
@@ -36,6 +36,15 @@ class SettingsRepository private constructor(context: Context) {
                 e.apply()
             }
         }
+        // v0.8: el color per defecte passa a ser el degradat de neó
+        if (prefs.getInt("configVersion", 1) < 3) {
+            runCatching {
+                val e = prefs.edit()
+                e.putString("accent", "neo")
+                e.putInt("configVersion", 3)
+                e.apply()
+            }
+        }
     }
 
     private val _settings = MutableStateFlow(read())
@@ -51,7 +60,7 @@ class SettingsRepository private constructor(context: Context) {
         autoSaveOnExit = prefs.getBoolean("autoSaveOnExit", true),
         fastForwardSpeed = prefs.getInt("fastForwardSpeed", 2),
         filter = prefs.getString("filter", "sharp")!!,
-        accent = prefs.getString("accent", "menta")!!,
+        accent = prefs.getString("accent", "neo")!!,
         coverSize = prefs.getString("coverSize", "m")!!,
         showTitles = prefs.getBoolean("showTitles", true),
     )

@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import cat.kirito.retronin.data.SettingsRepository
 
 val Ink = Color(0xFF07080F)
@@ -16,10 +17,21 @@ val PanelHigh = Color(0xFF1B1E2E)
 val Cyan = Color(0xFF2DE2E6)
 val Pink = Color(0xFFFF3D6E)
 
-/** Colors principals que l'usuari pot triar a Ajustos → Aparença. */
-data class Accent(val id: String, val name: String, val color: Color)
+/**
+ * Colors principals que l'usuari pot triar a Ajustos → Aparença. [gradient] són els
+ * colors dels degradats (botons, vores, resplendors); [onGradient], el text a sobre.
+ */
+data class Accent(
+    val id: String, val name: String, val color: Color,
+    val gradient: List<Color> = listOf(color, Pink),
+    val onGradient: Color = Ink,
+)
+
+/** Neó: magenta → lila → blau (el color per defecte de l'app). */
+val NeonGradient = listOf(Color(0xFFFF1FD2), Color(0xFFA21CF0), Color(0xFF2E1BFF))
 
 val Accents = listOf(
+    Accent("neo", "Neó", Color(0xFFC95BFF), NeonGradient, Color.White),
     Accent("menta", "Menta", Color(0xFF7EE0C3)),
     Accent("cian", "Cian", Cyan),
     Accent("sakura", "Sakura", Color(0xFFFF8FB1)),
@@ -29,14 +41,24 @@ val Accents = listOf(
     Accent("vermell", "Vermell", Color(0xFFFF5A5F)),
 )
 
-fun accentColor(id: String) = (Accents.firstOrNull { it.id == id } ?: Accents.first()).color
+fun accentOf(id: String) = Accents.firstOrNull { it.id == id } ?: Accents.first()
+fun accentColor(id: String) = accentOf(id).color
+
+/** Accent actual (degradat inclòs) per a qualsevol pantalla. */
+val LocalAccent = androidx.compose.runtime.staticCompositionLocalOf { Accents.first() }
+
+/** Degradat del color principal (horitzontal, per a botons i vores). */
+@Composable
+fun accentBrush(): androidx.compose.ui.graphics.Brush =
+    androidx.compose.ui.graphics.Brush.horizontalGradient(LocalAccent.current.gradient)
 
 @Composable
 fun RetroNinTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val repo = remember { SettingsRepository.get(context) }
     val settings by repo.settings.collectAsState()
-    val accent = accentColor(settings.accent)
+    val accentDef = accentOf(settings.accent)
+    val accent = accentDef.color
 
     val colors = darkColorScheme(
         primary = accent,
@@ -59,7 +81,9 @@ fun RetroNinTheme(content: @Composable () -> Unit) {
     )
     MaterialTheme(colorScheme = colors, typography = AppTypography) {
         // Surface: garanteix que tot el text tingui el color correcte sobre el fons fosc
-        androidx.compose.material3.Surface(color = Ink, contentColor = colors.onBackground, content = content)
+        androidx.compose.runtime.CompositionLocalProvider(LocalAccent provides accentDef) {
+            androidx.compose.material3.Surface(color = Ink, contentColor = colors.onBackground, content = content)
+        }
     }
 }
 
@@ -70,23 +94,40 @@ fun RetroNinTheme(content: @Composable () -> Unit) {
 @Composable
 fun ArcadeBackground(modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) {
     val accent = androidx.compose.material3.MaterialTheme.colorScheme.primary
+    val grad = LocalAccent.current.gradient
+    val glowA = grad.first(); val glowB = grad.last()
     androidx.compose.foundation.Canvas(modifier) {
         val w = size.width; val h = size.height
         drawRect(Ink)
         drawCircle(
             androidx.compose.ui.graphics.Brush.radialGradient(
-                listOf(accent.copy(alpha = 0.16f), Color.Transparent),
+                listOf(glowA.copy(alpha = 0.20f), Color.Transparent),
                 center = androidx.compose.ui.geometry.Offset(w * 0.1f, h * 0.02f), radius = w * 0.95f,
             ),
             radius = w * 0.95f, center = androidx.compose.ui.geometry.Offset(w * 0.1f, h * 0.02f),
         )
         drawCircle(
             androidx.compose.ui.graphics.Brush.radialGradient(
-                listOf(Pink.copy(alpha = 0.11f), Color.Transparent),
+                listOf(glowB.copy(alpha = 0.16f), Color.Transparent),
                 center = androidx.compose.ui.geometry.Offset(w * 0.95f, h * 0.62f), radius = w * 0.9f,
             ),
             radius = w * 0.9f, center = androidx.compose.ui.geometry.Offset(w * 0.95f, h * 0.62f),
         )
+        // trama de punts (semitò) que s'apaga cap al centre, com un cartell de neó
+        val step0 = 13.dp.toPx()
+        var py = step0 / 2
+        while (py < h * 0.42f) {
+            var px = step0 / 2
+            val row = ((py / step0).toInt() % 2) * step0 / 2
+            while (px < w) {
+                val dx = (px + row) / w; val dy = py / (h * 0.42f)
+                val k = (1f - kotlin.math.sqrt(dx * dx * 0.6f + dy * dy)).coerceIn(0f, 1f)
+                if (k > 0.05f) drawCircle(glowA.copy(alpha = 0.10f * k), step0 * 0.32f * (0.4f + k * 0.6f),
+                    androidx.compose.ui.geometry.Offset(px + row, py))
+                px += step0
+            }
+            py += step0
+        }
         // graella de perspectiva (estil sintetitzador dels 80): s'esvaeix cap a l'horitzó
         val horizon = h * 0.72f
         var y = horizon; var step = h * 0.012f

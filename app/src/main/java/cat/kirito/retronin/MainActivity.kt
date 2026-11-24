@@ -160,7 +160,7 @@ private fun BottomBar(current: String?, onSelect: (String) -> Unit) {
             .border(
                 1.dp,
                 androidx.compose.ui.graphics.Brush.horizontalGradient(
-                    listOf(accent.copy(alpha = 0.55f), Color(0x22FFFFFF), cat.kirito.retronin.ui.theme.Pink.copy(alpha = 0.55f))
+                    cat.kirito.retronin.ui.theme.LocalAccent.current.gradient.map { it.copy(alpha = 0.6f) }
                 ),
                 RoundedCornerShape(24.dp),
             ),
@@ -177,8 +177,9 @@ private fun BottomBar(current: String?, onSelect: (String) -> Unit) {
                 .fillMaxHeight()
                 .padding(6.dp)
                 .clip(RoundedCornerShape(18.dp))
-                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(accent.copy(alpha = 0.30f), accent.copy(alpha = 0.06f))))
-                .border(1.5.dp, accent, RoundedCornerShape(18.dp))
+                .background(androidx.compose.ui.graphics.Brush.linearGradient(
+                    cat.kirito.retronin.ui.theme.LocalAccent.current.gradient.map { it.copy(alpha = 0.28f) }))
+                .border(1.5.dp, cat.kirito.retronin.ui.theme.accentBrush(), RoundedCornerShape(18.dp))
         )
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             tabs.forEach { tab ->

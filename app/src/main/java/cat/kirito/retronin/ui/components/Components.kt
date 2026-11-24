@@ -188,7 +188,7 @@ fun SectionHeader(icon: ImageVector, title: String, trailing: (@Composable () ->
         Spacer(Modifier.width(12.dp))
         Box(
             Modifier.weight(1f).height(2.dp).clip(RoundedCornerShape(1.dp))
-                .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.7f), Color.Transparent)))
+                .background(Brush.horizontalGradient(cat.kirito.retronin.ui.theme.LocalAccent.current.gradient.map { it.copy(alpha = 0.7f) } + Color.Transparent))
         )
         if (trailing != null) { Spacer(Modifier.width(10.dp)); trailing() }
     }
@@ -242,7 +242,7 @@ fun AppLogo(modifier: Modifier = Modifier) {
             Text(
                 "RetroNin",
                 style = MaterialTheme.typography.headlineMedium.copy(
-                    brush = Brush.linearGradient(listOf(Color.White, MaterialTheme.colorScheme.primary, cat.kirito.retronin.ui.theme.Pink)),
+                    brush = Brush.linearGradient(listOf(Color.White) + cat.kirito.retronin.ui.theme.LocalAccent.current.gradient),
                     fontWeight = FontWeight.Black,
                     letterSpacing = 0.5.sp,
                 ),
