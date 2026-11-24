@@ -33,6 +33,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -115,6 +116,14 @@ fun SettingsScreen() {
                 ) { Text("Reescanejar") }
             }
             OutlinedButton(onClick = { scope.launch { library.resolveCovers(force = true) } }) { Text("Tornar a buscar caràtules") }
+            var cacheMb by remember { androidx.compose.runtime.mutableLongStateOf(cat.kirito.retronin.emu.RomCache.sizeBytes(context) / (1024 * 1024)) }
+            OutlinedButton(onClick = { cat.kirito.retronin.emu.RomCache.clear(context); cacheMb = 0 }) {
+                Text("Esborrar còpies de jocs ($cacheMb MB)")
+            }
+            Text(
+                "Per estabilitat, RetroNin fa una còpia interna dels últims 3 jocs que obres.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Header("Controls tàctils")

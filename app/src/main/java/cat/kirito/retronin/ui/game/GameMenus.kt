@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -279,3 +281,35 @@ fun LayoutEditorBar(
         }
     }
 }
+
+/** Mentre es copia la ROM la primera vegada: missatge i barra dins la pantalla de la consola. */
+@Composable
+fun PreparingOverlay(g: cat.kirito.retronin.skins.SkinGeometry, progress: Float) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val s = g.screen
+    Box(
+        Modifier
+            .androidxOffset(s.left, s.top)
+            .size(with(density) { s.width.toDp() }, with(density) { s.height.toDp() }),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
+            Text("Preparant el joc…", color = Color.White, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(12.dp))
+            if (progress > 0f) {
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { progress }, modifier = Modifier.fillMaxWidth(0.7f),
+                )
+            } else {
+                androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth(0.7f))
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Només el primer cop que obres aquest joc",
+                color = Color(0x99FFFFFF), style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+private fun Modifier.androidxOffset(x: Float, y: Float) = this.offset { IntOffset(x.toInt(), y.toInt()) }

@@ -40,6 +40,7 @@ import cat.kirito.retronin.data.Game
 import cat.kirito.retronin.data.LibraryRepository
 import cat.kirito.retronin.data.SettingsRepository
 import cat.kirito.retronin.emu.MelonDs
+import cat.kirito.retronin.emu.RomCache
 import cat.kirito.retronin.emu.Saves
 import cat.kirito.retronin.input.PadControl
 import cat.kirito.retronin.input.PadItem
@@ -63,8 +64,6 @@ class GameActivity : ComponentActivity() {
     private lateinit var game: Game
     private lateinit var saves: Saves
     private lateinit var retroView: GLRetroView
-    private var romFd: ParcelFileDescriptor? = null
-    private var romLinkDir: File? = null
     /** Disposició de pantalles amb què s'ha arrencat el nucli (no es canvia en calent). */
     private var runningMode = "top-bottom"
 
@@ -88,6 +87,8 @@ class GameActivity : ComponentActivity() {
     private var viewportPending = true
     private var selectedControl by mutableStateOf<PadControl?>(null)
     private var gameReady = false
+    private var emulatorStarted by mutableStateOf(false)
+    private var prepareProgress by mutableStateOf(0f)
     /** Cert quan el nucli ja s'ha alliberat: a partir d'aquí no es pot tocar el natiu. */
     private var released = false
 
@@ -111,26 +112,124 @@ class GameActivity : ComponentActivity() {
         saves = Saves(this, game.saveName)
         LibraryRepository.get(this).markPlayed(game.id)
 
-        val fd = runCatching { contentResolver.openFileDescriptor(Uri.parse(game.uri), "r") }.getOrNull()
-        if (fd == null) {
-            Toast.makeText(this, "No es pot obrir la ROM. Torna a triar la carpeta.", Toast.LENGTH_LONG).show()
-            finish(); return
-        }
-        romFd = fd
-
         portrait = resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
-        val settings = settingsRepo.settings.value
         skinId = settingsRepo.gameSkin(game.id)
+        runningMode = screenLayoutFor(portrait)
+
+        // Primer preparem una còpia local de la ROM (només el primer cop, o si ha canviat)
+        lifecycleScope.launch {
+            val rom = runCatching {
+                RomCache.prepare(this@GameActivity, game) { p -> runOnUiThread { prepareProgress = p } }
+            }.getOrElse { e ->
+                CrashLog.record(this@GameActivity, "No s'ha pogut copiar la ROM: ${e.stackTraceToString()}")
+                Toast.makeText(this@GameActivity, "No es pot obrir la ROM. Torna a triar la carpeta.", Toast.LENGTH_LONG).show()
+                finish(); return@launch
+            }
+            if (isFinishing || isDestroyed) return@launch
+            startEmulator(rom.absolutePath)
+        }
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                when {
+                    editing -> finishEditing(save = true)
+                    menuOpen -> closeMenu()
+                    else -> openMenu()
+                }
+            }
+        })
+
+        setContent {
+            RetroNinTheme {
+                val s by settingsRepo.settings.collectAsState()
+                val skin = Skins.byId(skinId)
+                BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+                    val d = LocalDensity.current
+                    val wPx = with(d) { maxWidth.toPx() }
+                    val hPx = with(d) { maxHeight.toPx() }
+                    val mode = runningMode
+                    val g = remember(wPx, hPx, mode) { SkinGeometry.compute(wPx, hPx, d.density, screenLayout = mode) }
+                    LaunchedEffect(g, skinId) {
+                        geometry = g
+                        if (!editing) layout = loadLayout()
+                        viewportPending = true
+                        applyViewportIfPossible()
+                    }
+
+                    if (emulatorStarted) AndroidView(factory = { retroView }, modifier = Modifier.fillMaxSize())
+                    ConsoleBody(skin, g, layout)
+                    if (!emulatorStarted) PreparingOverlay(g, prepareProgress)
+
+                    val currentLayout = layout ?: return@BoxWithConstraints
+                    GamePadOverlay(
+                        layout = currentLayout,
+                        skin = skin,
+                        opacity = s.padOpacity,
+                        haptics = s.haptics,
+                        fastForwardOn = fastForward,
+                        listener = padListener,
+                        geometry = g,
+                        editMode = editing,
+                        selected = selectedControl,
+                        onSelect = { selectedControl = it },
+                        onItemChanged = { layout = currentLayout.replace(it) },
+                    )
+
+                    if (editing) {
+                        LayoutEditorBar(
+                            selected = selectedControl?.let { c -> currentLayout.items.first { it.control == c } },
+                            onChange = { layout = currentLayout.replace(it) },
+                            onReset = { layout = g.defaultLayout(skin) },
+                            onDone = { finishEditing(save = true) },
+                            onCancel = { finishEditing(save = false) },
+                        )
+                    }
+
+                    if (menuOpen) {
+                        PauseMenu(
+                            game = game,
+                            saves = saves,
+                            settings = s,
+                            onResume = ::closeMenu,
+                            onSaveState = ::saveState,
+                            onLoadState = ::loadState,
+                            onReset = { if (emulatorUsable) retroView.reset(useEmulationThread = false); closeMenu() },
+                            onEditControls = {
+                                menuOpen = false
+                                editing = true
+                                syncEmuLifecycle()
+                            },
+                            skinId = skinId,
+                            onSkin = { id -> skinId = id; settingsRepo.setGameSkin(game.id, id) },
+                            onOpacity = { v -> settingsRepo.update { it.copy(padOpacity = v) } },
+                            onFilter = { f ->
+                                settingsRepo.update { it.copy(filter = f) }
+                                if (emulatorUsable) retroView.shader = shaderFor(f)
+                            },
+                            onScreens = { value ->
+                                settingsRepo.update {
+                                    if (portrait) it.copy(portraitScreens = value) else it.copy(landscapeScreens = value)
+                                }
+                                applyScreenLayout()
+                            },
+                            portrait = portrait,
+                            onQuit = ::quit,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    /** Crea l'emulador un cop la ROM és a punt. */
+    private fun startEmulator(romPath: String) {
+        val settings = settingsRepo.settings.value
 
         val data = GLRetroViewData(this).apply {
             coreFilePath = MelonDs.CORE_LIB
-            // El nucli obre la ROM per un camí propi (enllaç a /proc/self/fd): cada obertura
-            // té el seu descriptor i ningú tanca el nostre. Amb VirtualFile el nucli i
-            // LibretroDroid compartien el mateix fd i de vegades el tancaven dos cops (petava).
-            gameFilePath = linkRom(fd)
+            gameFilePath = romPath
             systemDirectory = File(filesDir, "system").apply { mkdirs() }.absolutePath
             savesDirectory = saves.savesPath
-            runningMode = screenLayoutFor(portrait)
             variables = MelonDs.defaultVariables(runningMode)
                 .map { Variable(it.key, it.value) }.toTypedArray()
             saveRAMState = saves.readSram()
@@ -182,108 +281,21 @@ class GameActivity : ComponentActivity() {
             }
         }
 
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                when {
-                    editing -> finishEditing(save = true)
-                    menuOpen -> closeMenu()
-                    else -> openMenu()
-                }
-            }
-        })
-
-        setContent {
-            RetroNinTheme {
-                val s by settingsRepo.settings.collectAsState()
-                val skin = Skins.byId(skinId)
-                BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
-                    val d = LocalDensity.current
-                    val wPx = with(d) { maxWidth.toPx() }
-                    val hPx = with(d) { maxHeight.toPx() }
-                    val mode = runningMode
-                    val g = remember(wPx, hPx, mode) { SkinGeometry.compute(wPx, hPx, d.density, screenLayout = mode) }
-                    LaunchedEffect(g, skinId) {
-                        geometry = g
-                        if (!editing) layout = loadLayout()
-                        viewportPending = true
-                        applyViewportIfPossible()
-                    }
-
-                    AndroidView(factory = { retroView }, modifier = Modifier.fillMaxSize())
-                    ConsoleBody(skin, g, layout)
-
-                    val currentLayout = layout ?: return@BoxWithConstraints
-                    GamePadOverlay(
-                        layout = currentLayout,
-                        skin = skin,
-                        opacity = s.padOpacity,
-                        haptics = s.haptics,
-                        fastForwardOn = fastForward,
-                        listener = padListener,
-                        geometry = g,
-                        editMode = editing,
-                        selected = selectedControl,
-                        onSelect = { selectedControl = it },
-                        onItemChanged = { layout = currentLayout.replace(it) },
-                    )
-
-                    if (editing) {
-                        LayoutEditorBar(
-                            selected = selectedControl?.let { c -> currentLayout.items.first { it.control == c } },
-                            onChange = { layout = currentLayout.replace(it) },
-                            onReset = { layout = g.defaultLayout(skin) },
-                            onDone = { finishEditing(save = true) },
-                            onCancel = { finishEditing(save = false) },
-                        )
-                    }
-
-                    if (menuOpen) {
-                        PauseMenu(
-                            game = game,
-                            saves = saves,
-                            settings = s,
-                            onResume = ::closeMenu,
-                            onSaveState = ::saveState,
-                            onLoadState = ::loadState,
-                            onReset = { if (!released) retroView.reset(useEmulationThread = false); closeMenu() },
-                            onEditControls = {
-                                menuOpen = false
-                                editing = true
-                                syncEmuLifecycle()
-                            },
-                            skinId = skinId,
-                            onSkin = { id -> skinId = id; settingsRepo.setGameSkin(game.id, id) },
-                            onOpacity = { v -> settingsRepo.update { it.copy(padOpacity = v) } },
-                            onFilter = { f ->
-                                settingsRepo.update { it.copy(filter = f) }
-                                retroView.shader = shaderFor(f)
-                            },
-                            onScreens = { value ->
-                                settingsRepo.update {
-                                    if (portrait) it.copy(portraitScreens = value) else it.copy(landscapeScreens = value)
-                                }
-                                applyScreenLayout()
-                            },
-                            portrait = portrait,
-                            onQuit = ::quit,
-                        )
-                    }
-                }
-            }
-        }
+        emulatorStarted = true
     }
 
     private val padListener = object : PadListener {
         override fun onKey(keyCode: Int, pressed: Boolean) {
-            if (released) return
+            if (!emulatorUsable) return
             retroView.sendKeyEvent(if (pressed) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, keyCode)
         }
         override fun onDpad(x: Float, y: Float) {
-            if (released) return
+            if (!emulatorUsable) return
             retroView.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, x, y)
         }
         override fun onMenu() = openMenu()
         override fun onFastForward() {
+            if (!emulatorUsable) return
             fastForward = !fastForward
             retroView.frameSpeed = if (fastForward) settingsRepo.settings.value.fastForwardSpeed else 1
         }
@@ -360,6 +372,7 @@ class GameActivity : ComponentActivity() {
     /** Desa i allibera el nucli natiu immediatament (sense esperar a onDestroy). */
     private fun releaseEmulator() {
         if (released) return
+        if (!::retroView.isInitialized) { released = true; return }
         persistAll()
         released = true
         val st = emuOwner.registry.currentState
@@ -389,22 +402,9 @@ class GameActivity : ComponentActivity() {
         super.onDestroy()
         releaseEmulator()
         if (active === this) active = null
-        // ara que el nucli ja és destruït, tanquem la ROM i esborrem l'enllaç
-        runCatching { romFd?.close() }
-        runCatching { romLinkDir?.deleteRecursively() }
     }
 
-    /** Crea un enllaç amb el nom original (.nds) que apunta al descriptor obert de la ROM. */
-    private fun linkRom(fd: ParcelFileDescriptor): String {
-        val root = File(cacheDir, "rom_links")
-        // neteja enllaços antics (d'instàncies que ja no existeixen)
-        root.listFiles()?.forEach { if (it != romLinkDir && System.currentTimeMillis() - it.lastModified() > 60_000) it.deleteRecursively() }
-        val dir = File(root, System.nanoTime().toString()).apply { mkdirs() }
-        romLinkDir = dir
-        val link = File(dir, game.fileName)
-        android.system.Os.symlink("/proc/self/fd/${fd.fd}", link.absolutePath)
-        return link.absolutePath
-    }
+
 
     // ---------- Orientació i pantalles ----------
 
