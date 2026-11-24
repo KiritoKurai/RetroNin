@@ -140,11 +140,12 @@ class LibraryRepository private constructor(private val context: Context) {
                     // BIOS d'arcade de la carpeta (neogeo.zip...): s'han de copiar al costat de cada joc
                     val arcadeBios = files.filter { it.name.lowercase() in ARCADE_BIOS }
                     for (f in files) {
-                        known(f)?.let { old ->
+                        val prev = known(f)
+                        if (prev != null) {
                             // ràpid: ja el teníem; només refresquem els fitxers que l'acompanyen
-                            val ex = (cues[f] ?: if (old.system == GameSystem.ARCADE) arcadeBios else null)
-                                ?.map { e -> GameFile(e.name, docUri(e).toString(), e.size) } ?: old.extras
-                            if (!(cues.containsKey(f) && ex.isEmpty())) found += old.copy(extras = ex)
+                            val ex = (cues[f] ?: if (prev.system == GameSystem.ARCADE) arcadeBios else null)
+                                ?.map { e -> GameFile(e.name, docUri(e).toString(), e.size) } ?: prev.extras
+                            if (!(cues.containsKey(f) && ex.isEmpty())) found += prev.copy(extras = ex)
                             continue
                         }
                         var zipEntry: String? = null
