@@ -344,6 +344,9 @@ enum class GameSystem(
 
     val hasStick: Boolean get() = PadControl.STICK_L in buttons
 
+    /** Consoles pesades: àudio amb més marge (si no, quan el mòbil no dona l'abast, es talla i va a tirons). */
+    val heavy: Boolean get() = this == N3DS || this == PSP || this == N64
+
     fun has(control: PadControl): Boolean =
         control == PadControl.MENU || control == PadControl.FAST || control in buttons
 

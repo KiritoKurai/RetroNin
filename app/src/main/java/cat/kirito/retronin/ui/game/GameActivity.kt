@@ -258,7 +258,7 @@ class GameActivity : ComponentActivity() {
             saveRAMState = saves.readSram()
             shader = shaderFor(settings.filter)
             viewportAlignment = ViewportAlignment.CENTER
-            preferLowLatencyAudio = true
+            preferLowLatencyAudio = !game.system.heavy
             rumbleEventsEnabled = false
         }
         retroView = GLRetroView(this, data)
