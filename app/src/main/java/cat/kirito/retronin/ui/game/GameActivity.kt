@@ -109,6 +109,13 @@ class GameActivity : ComponentActivity() {
             finish(); return
         }
         game = found
+        if (!cat.kirito.retronin.emu.Bios.ready(this, game.system)) {
+            Toast.makeText(
+                this, "Els jocs de ${game.system.displayName} necessiten la BIOS original. Importa-la a Ajustos → BIOS.",
+                Toast.LENGTH_LONG,
+            ).show()
+            finish(); return
+        }
         saves = Saves(this, game.saveName)
         LibraryRepository.get(this).markPlayed(game.id)
 

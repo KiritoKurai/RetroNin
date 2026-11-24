@@ -187,7 +187,7 @@ private fun PadButton(
                 PadControl.R, PadControl.R2 ->
                     painter.drawTab(cv, skin, size.width, size.height, density, label, left = false, pressed = pressed)
                 PadControl.START, PadControl.SELECT, PadControl.MENU ->
-                    painter.drawSmallButton(cv, skin, size.width, density, control, pressed, labelBelow)
+                    painter.drawSmallButton(cv, skin, size.width, density, control, pressed, labelBelow, label)
                 PadControl.FAST -> painter.drawFastButton(cv, skin, size.width, density, pressed, active, accent, onDark)
                 PadControl.DPAD -> Unit
             }

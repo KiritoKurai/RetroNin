@@ -24,6 +24,9 @@ object Bios {
         Entry("scph7001.bin", GameSystem.PSX, "Amèrica (v4.1)", "1e68c231d0896b7eadcad1d7d8e76129"),
         Entry("scph101.bin", GameSystem.PSX, "PSone (v4.5)", "6e3735ff4c7dc899ee98981385f6f3d0"),
         Entry("gba_bios.bin", GameSystem.GBA, "Game Boy Advance", "a860e8c0b6d573d191e4ec7db1b1e4f6"),
+        Entry("bios_CD_U.bin", GameSystem.SEGACD, "Amèrica", "2efd74e3232ff260e371b99f84024f7f"),
+        Entry("bios_CD_E.bin", GameSystem.SEGACD, "Europa", "e66fa1dc5820d254611fdcdba0662372"),
+        Entry("bios_CD_J.bin", GameSystem.SEGACD, "Japó", "278a9397d192149e84e820ac621a8edd"),
     )
 
     fun dir(context: Context) = File(context.filesDir, "system").apply { mkdirs() }
@@ -43,10 +46,10 @@ object Bios {
             buf
         } ?: return "$name: no s'ha pogut llegir"
         val md5 = MessageDigest.getInstance("MD5").digest(bytes).joinToString("") { "%02x".format(it) }
-        val normalized = name.lowercase().replace("-", "").replace(" ", "").substringAfterLast("_")
+        val normalized = name.lowercase().replace("-", "").replace(" ", "")
         val entry = known.firstOrNull { it.md5 == md5 }
-            ?: known.firstOrNull { normalized.endsWith(it.file) }
-            ?: return "$name: no és cap BIOS coneguda (PlayStation o GBA)"
+            ?: known.firstOrNull { normalized.endsWith(it.file.lowercase()) }
+            ?: return "$name: no és cap BIOS coneguda (PlayStation, GBA o Mega CD)"
         val target = File(dir(context), entry.file)
         val tmp = File(target.parentFile, target.name + ".tmp")
         tmp.writeBytes(bytes)
@@ -54,6 +57,10 @@ object Bios {
         val warn = if (entry.md5 != md5) " (no coincideix amb la versió coneguda: pot no funcionar)" else ""
         return "BIOS ${entry.system.displayName} · ${entry.region} instal·lada$warn"
     }
+
+    /** Cert si la consola no necessita BIOS o si ja n'hi ha alguna d'instal·lada. */
+    fun ready(context: Context, system: GameSystem): Boolean =
+        system.requiredBios.isEmpty() || system.requiredBios.any { File(dir(context), it).exists() }
 
     fun remove(context: Context, entry: Entry) { File(dir(context), entry.file).delete() }
 

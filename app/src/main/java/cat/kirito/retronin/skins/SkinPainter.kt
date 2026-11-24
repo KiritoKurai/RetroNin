@@ -314,7 +314,10 @@ class SkinPainter private constructor(context: Context) {
         solid(cv, skin, path, RectF(cx - r, cy - r, cx + r, cy + r), lt.toArgb(), dk.toArgb(), r * 0.12f, pressed, d)
         val ly = cy + if (pressed) r * 0.04f else 0f
         if (label in PS_SYMBOLS) drawPsSymbol(cv, label, cx, ly, r, readable(skin.labelFor(index).toArgb(), dk.toArgb()), d)
-        else engravedText(cv, label, cx, ly, r * 1.0f, skin.labelFor(index), light, d, dk.toArgb())
+        else engravedText(
+            cv, label, cx, ly, r * when (label.length) { 1 -> 1.0f; 2 -> 0.78f; else -> 0.5f },
+            skin.labelFor(index), light, d, dk.toArgb(),
+        )
     }
 
     /** Símbols de comandament de PlayStation, dibuixats com a traç (sense dependre de la font). */
@@ -365,10 +368,10 @@ class SkinPainter private constructor(context: Context) {
     /** SELECT / START: botó petit amb el nom imprès al costat. MENÚ: engranatge. */
     fun drawSmallButton(
         cv: Canvas, skin: ConsoleSkin, size: Float, d: Float, control: PadControl, pressed: Boolean,
-        labelBelow: Boolean = false,
+        labelBelow: Boolean = false, label: String = control.label,
     ) {
         if (skin.pillStyle == PillStyle.PILLS && control != PadControl.MENU) {
-            drawPill(cv, skin, size, d, control, pressed); return
+            drawPill(cv, skin, size, d, control, pressed, label); return
         }
         val r = size * 0.44f
         val cx = size / 2; val cy = size / 2
@@ -392,11 +395,11 @@ class SkinPainter private constructor(context: Context) {
                 if (labelBelow) {
                     text.textSize = size * 0.36f
                     text.textAlign = Paint.Align.CENTER
-                    cv.drawText(control.label, cx, cy + r + size * 0.42f, text)
+                    cv.drawText(label, cx, cy + r + size * 0.42f, text)
                 } else if (control == PadControl.SELECT) {
-                    text.textAlign = Paint.Align.RIGHT; cv.drawText(control.label, cx - gap, baseline, text)
+                    text.textAlign = Paint.Align.RIGHT; cv.drawText(label, cx - gap, baseline, text)
                 } else {
-                    text.textAlign = Paint.Align.LEFT; cv.drawText(control.label, cx + gap, baseline, text)
+                    text.textAlign = Paint.Align.LEFT; cv.drawText(label, cx + gap, baseline, text)
                 }
                 text.textAlign = Paint.Align.CENTER; text.letterSpacing = 0f
             }
@@ -405,7 +408,7 @@ class SkinPainter private constructor(context: Context) {
     }
 
     /** Càpsula de goma inclinada amb el nom imprès a sota (comandaments clàssics). */
-    private fun drawPill(cv: Canvas, skin: ConsoleSkin, size: Float, d: Float, control: PadControl, pressed: Boolean) {
+    private fun drawPill(cv: Canvas, skin: ConsoleSkin, size: Float, d: Float, control: PadControl, pressed: Boolean, label: String) {
         val cx = size / 2; val cy = size * 0.42f
         val len = size * 1.15f; val th = size * 0.34f
         cv.save(); cv.rotate(-25f, cx, cy)
@@ -427,7 +430,7 @@ class SkinPainter private constructor(context: Context) {
         text.textAlign = Paint.Align.CENTER
         text.color = skin.text.toArgb()
         cv.save(); cv.rotate(-25f, cx, cy)
-        cv.drawText(control.label, cx, cy + th / 2 + size * 0.36f, text)
+        cv.drawText(label, cx, cy + th / 2 + size * 0.36f, text)
         cv.restore()
         text.letterSpacing = 0f
     }

@@ -166,7 +166,7 @@ fun SettingsScreen() {
             Header("Quant a")
             Text(
                 "RetroNin ${cat.kirito.retronin.BuildConfig.VERSION_NAME} · Programari lliure (GPL-3.0)\n" +
-                    "Emulació: melonDS DS, mGBA, Gambatte, FCEUmm, Snes9x i PCSX ReARMed (libretro)\n" +
+                    "Emulació: melonDS DS, mGBA, Gambatte, FCEUmm, Snes9x, PCSX ReARMed, Genesis Plus GX, Beetle PCE/NGP/WonderSwan, Handy, Stella i ProSystem (libretro)\n" +
                     "Motor: LibretroDroid · No inclou cap joc ni BIOS.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -212,20 +212,28 @@ private fun BiosSection() {
     }
     Header("BIOS")
     Text(
-        "No en cal cap: cada emulador porta una BIOS integrada i tots els jocs arrenquen sense res més. " +
-            "Si tens les teves BIOS originals de PlayStation o GBA, importa-les i es faran servir soles " +
-            "(alguns jocs de PlayStation hi funcionen millor).",
+        "Gairebé totes les consoles funcionen sense: cada emulador porta una BIOS integrada. " +
+            "Si tens les teves BIOS originals, importa-les i es faran servir soles (alguns jocs de PlayStation hi funcionen millor). " +
+            "El Mega CD és l'única que en necessita una per força.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    listOf(cat.kirito.retronin.systems.GameSystem.PSX, cat.kirito.retronin.systems.GameSystem.GBA).forEach { sys ->
+    listOf(
+        cat.kirito.retronin.systems.GameSystem.PSX,
+        cat.kirito.retronin.systems.GameSystem.GBA,
+        cat.kirito.retronin.systems.GameSystem.SEGACD,
+    ).forEach { sys ->
         val mine = installed.filter { it.system == sys }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(sys.displayName)
                 Text(
-                    if (mine.isEmpty()) "BIOS integrada" else "Original: " + mine.joinToString { "${it.region} (${it.file})" },
+                    if (mine.isEmpty()) (if (sys.requiredBios.isEmpty()) "BIOS integrada" else "Falta la BIOS: cal importar-la") else "Original: " + mine.joinToString { "${it.region} (${it.file})" },
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (mine.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                    color = when {
+                        mine.isNotEmpty() -> MaterialTheme.colorScheme.primary
+                        sys.requiredBios.isNotEmpty() -> MaterialTheme.colorScheme.error
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 )
             }
             if (mine.isNotEmpty()) androidx.compose.material3.TextButton(onClick = {

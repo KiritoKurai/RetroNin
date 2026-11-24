@@ -100,11 +100,40 @@ data class SkinGeometry(
                 val cx = (a.x + y.x) / 2 * width
                 val cy = (x.y + b.y) / 2 * height
                 val d = (a.x * width - cx)
-                val scale = a.scale * 1.22f
-                items.remove(x); items.remove(y)
-                items[items.indexOf(a)] = a.copy(x = (cx + d * 0.8f) / width, y = (cy - d * 0.4f) / height, scale = scale)
-                items[items.indexOf(b)] = b.copy(x = (cx - d * 0.8f) / width, y = (cy + d * 0.4f) / height, scale = scale)
+                val btnW = a.control.baseSizeDp * a.scale * density
+                // espai màxim a cada costat del centre (en horitzontal, el lateral és estret)
+                val limit = if (portrait) width * 0.24f else (screen.left - pad) * 0.47f
+                fun place(item: PadItem, dx: Float, dy: Float, scale: Float) =
+                    item.copy(x = (cx + dx) / width, y = (cy + dy) / height, scale = scale)
+                when {
+                    system.has(PadControl.Y) -> {
+                        // Mega Drive: A B C en fila, lleugerament en diagonal
+                        val k = min(1f, limit / (1.3f * d + btnW * 0.53f))
+                        val sc = a.scale * 1.05f * k; val dd = d * k
+                        items.remove(x)
+                        items[items.indexOf(y)] = place(y, -1.3f * dd, 0.35f * dd, sc)
+                        items[items.indexOf(b)] = place(b, 0f, 0f, sc)
+                        items[items.indexOf(a)] = place(a, 1.3f * dd, -0.35f * dd, sc)
+                    }
+                    system.has(PadControl.A) -> {
+                        // dos botons en diagonal (Game Boy, NES...)
+                        val sc = a.scale * 1.22f
+                        items.remove(x); items.remove(y)
+                        items[items.indexOf(a)] = place(a, d * 0.8f, -d * 0.4f, sc)
+                        items[items.indexOf(b)] = place(b, -d * 0.8f, d * 0.4f, sc)
+                    }
+                    else -> {
+                        // un sol botó gran (Atari 2600)
+                        items.remove(x); items.remove(y); items.remove(a)
+                        items[items.indexOf(b)] = place(b, 0f, 0f, b.scale * 1.4f)
+                    }
+                }
             }
+        }
+        // sense SELECT, el botó de menú ocupa el seu lloc (fila simètrica)
+        if (!system.has(PadControl.SELECT)) {
+            val sel = byControl(PadControl.SELECT); val menu = byControl(PadControl.MENU)
+            if (sel != null && menu != null) items[items.indexOf(menu)] = menu.copy(x = sel.x, y = sel.y)
         }
         if (!system.has(PadControl.L)) items.removeAll { it.control == PadControl.L || it.control == PadControl.R }
         if (system.has(PadControl.L2)) {

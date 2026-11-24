@@ -99,7 +99,35 @@ object Skins {
             glow = Color(0xFFFF3030), housingStripes = listOf(Color(0xFFD01A1A)),
         ),
 
+        // 1991: portàtil negra apaïsada, botons foscos i text blau
+        ConsoleSkin(
+            id = "gear91", name = "Gear '91", category = SkinCategory.HANDHELD,
+            bodyTop = Color(0xFF2A2B2F), bodyBottom = Color(0xFF17181B), rim = Color(0x1AFFFFFF),
+            pattern = Pattern.DOTS, patternColor = Color(0x08FFFFFF),
+            housing = Color(0xFF060607),
+            faceLight = Color(0xFF3A3C44), faceDark = Color(0xFF22242A), faceBorder = Color(0xFF4A4C55),
+            label = Color(0xFF7FB2FF), mark = Color(0xFF111215), markHighlight = Color(0x1AFFFFFF),
+            shadow = Color(0x99000000), groove = Color(0xFF1C1D21), text = Color(0xFF7FB2FF),
+            abxy = List(4) { Color(0xFF2F3B5C) to Color(0xFF1B2440) },
+            abxyLabel = Color(0xFFBFD6FF),
+            housingStripes = listOf(Color(0xFF3D6FD8)),
+        ),
+
         // ===================== Consoles de sobretaula =====================
+        // 1977: negre amb fusta, text taronja
+        ConsoleSkin(
+            id = "fusta77", name = "Fusta '77", category = SkinCategory.HOME,
+            bodyTop = Color(0xFF6B4226), bodyBottom = Color(0xFF3E2414), rim = Color(0x26FFE0C0),
+            pattern = Pattern.BRUSHED, patternColor = Color(0x14000000),
+            housing = Color(0xFF0C0C0D),
+            faceLight = Color(0xFF2B2B2E), faceDark = Color(0xFF151517), faceBorder = Color(0xFF0B0B0C),
+            label = Color(0xFFF08A24), mark = Color(0xFF0A0A0B), markHighlight = Color(0x14FFFFFF),
+            shadow = Color(0x99180A00), groove = Color(0xFF2A1A0E), text = Color(0xFFF5B46A),
+            abxy = List(4) { Color(0xFFD9452B) to Color(0xFFA42A16) },
+            abxyLabel = Color(0xFFFFFFFF),
+            faceStyle = FaceStyle.RUBBER, dpadStyle = DPadStyle.FLAT,
+            panel = Color(0xFF161617), panelStripes = Color(0xFFF08A24),
+        ),
         // 1985: gris clar, placa negra amb ratlles, botons vermells de goma
         ConsoleSkin(
             id = "control85", name = "Control '85", category = SkinCategory.HOME,

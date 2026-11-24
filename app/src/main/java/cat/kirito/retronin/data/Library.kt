@@ -110,20 +110,26 @@ class LibraryRepository private constructor(private val context: Context) {
                         else files += Entry(childId, name, size)
                     }
                     val byName = files.associateBy { it.name.lowercase() }
+                    fun docUri(e: Entry) = DocumentsContract.buildDocumentUriUsingTree(treeUri, e.id)
+                    // pistes dels .cue d'aquesta carpeta: no són jocs per si soles
+                    val cues = files.filter { it.name.endsWith(".cue", ignoreCase = true) }
+                        .associateWith { cue -> cueTracks(docUri(cue)).mapNotNull { byName[it.lowercase()] } }
+                    val tracks = cues.values.flatten().map { it.name.lowercase() }.toSet()
                     for (f in files) {
-                        val system = GameSystem.forFile(f.name) ?: continue
-                        val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, f.id)
-                        val extras = if (f.name.endsWith(".cue", ignoreCase = true)) {
-                            cueTracks(uri).mapNotNull { track ->
-                                byName[track.lowercase()]?.let { e ->
-                                    GameFile(e.name, DocumentsContract.buildDocumentUriUsingTree(treeUri, e.id).toString(), e.size)
-                                }
-                            }
-                        } else emptyList()
+                        var system = GameSystem.forFile(f.name) ?: continue
+                        val uri = docUri(f)
+                        val isBin = f.name.endsWith(".bin", ignoreCase = true)
+                        // un .bin és de Mega Drive només si no és pista d'un disc i és petit (cartutx)
+                        if (isBin && (f.name.lowercase() in tracks || f.size > 8L * 1024 * 1024)) continue
+                        val extras = cues[f]?.map { e -> GameFile(e.name, docUri(e).toString(), e.size) } ?: emptyList()
+                        if (cues.containsKey(f)) {
+                            if (extras.isEmpty()) continue        // .cue sense pistes: no es pot jugar
+                            if (isSegaCd(Uri.parse(extras.first().uri))) system = GameSystem.SEGACD
+                        }
                         val id = sha1(uri.toString())
                         val old = previous[id]
                         found += if (old != null && old.size == f.size) old.copy(extras = extras, systemId = system.id)
-                        else buildGame(id, uri, f.name, f.size, old, extras)
+                        else buildGame(id, uri, f.name, f.size, old, extras, system)
                     }
                 }
             }
@@ -167,8 +173,20 @@ class LibraryRepository private constructor(private val context: Context) {
         } ?: emptyList()
     }.getOrDefault(emptyList())
 
-    private fun buildGame(id: String, uri: Uri, name: String, size: Long, old: Game?, extras: List<GameFile>): Game {
-        val system = GameSystem.forFile(name) ?: GameSystem.NDS
+    /** Els discos de Mega CD porten "SEGADISCSYSTEM" a l'inici de la primera pista. */
+    private fun isSegaCd(track: Uri): Boolean = runCatching {
+        context.contentResolver.openInputStream(track)?.use { input ->
+            val head = ByteArray(0x40)
+            var n = 0
+            while (n < head.size) { val r = input.read(head, n, head.size - n); if (r < 0) break; n += r }
+            String(head, 0, n, Charsets.ISO_8859_1).contains("SEGADISCSYSTEM")
+        } ?: false
+    }.getOrDefault(false)
+
+    private fun buildGame(
+        id: String, uri: Uri, name: String, size: Long, old: Game?, extras: List<GameFile>,
+        system: GameSystem = GameSystem.forFile(name) ?: GameSystem.NDS,
+    ): Game {
         val info = if (system == GameSystem.NDS) NdsHeader.read { context.contentResolver.openInputStream(uri) } else null
         val iconPath = info?.icon?.let { bmp ->
             val f = File(iconsDir, "$id.png")

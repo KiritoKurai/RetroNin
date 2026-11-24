@@ -25,6 +25,8 @@ enum class GameSystem(
     val coreVariables: Map<String, String> = emptyMap(),
     /** Etiquetes pròpies dels botons (p. ex. símbols de PlayStation). */
     val faceLabels: Map<PadControl, String> = emptyMap(),
+    /** BIOS imprescindibles (fitxers a la carpeta system; n'hi ha prou amb un). */
+    val requiredBios: List<String> = emptyList(),
 ) {
     NDS(
         id = "nds", displayName = "Nintendo DS", shortName = "DS",
@@ -113,6 +115,125 @@ enum class GameSystem(
             PadControl.A to "○", PadControl.B to "✕", PadControl.X to "△", PadControl.Y to "□",
         ),
     ),
+    MD(
+        id = "md", displayName = "Mega Drive", shortName = "MD",
+        extensions = setOf("md", "gen", "smd", "bin"),
+        coreLib = GENESIS,
+        screenAspect = 4f / 3f,
+        thumbnailsRepo = "Sega_-_Mega_Drive_-_Genesis",
+        buttons = THREE_BUTTONS,
+        defaultSkin = "mega88",
+        faceLabels = mapOf(PadControl.Y to "A", PadControl.B to "B", PadControl.A to "C"),
+    ),
+    SEGACD(
+        id = "segacd", displayName = "Mega CD", shortName = "MCD",
+        extensions = emptySet(),   // .cue que es reconeix pel contingut del disc
+        coreLib = GENESIS,
+        screenAspect = 4f / 3f,
+        thumbnailsRepo = "Sega_-_Mega-CD_-_Sega_CD",
+        buttons = THREE_BUTTONS,
+        defaultSkin = "mega88",
+        faceLabels = mapOf(PadControl.Y to "A", PadControl.B to "B", PadControl.A to "C"),
+        requiredBios = listOf("bios_CD_U.bin", "bios_CD_E.bin", "bios_CD_J.bin"),
+    ),
+    SMS(
+        id = "sms", displayName = "Master System", shortName = "SMS",
+        extensions = setOf("sms"),
+        coreLib = GENESIS,
+        screenAspect = 4f / 3f,
+        thumbnailsRepo = "Sega_-_Master_System_-_Mark_III",
+        buttons = TWO_BUTTONS - PadControl.SELECT,
+        defaultSkin = "mega88",
+        faceLabels = mapOf(PadControl.B to "1", PadControl.A to "2", PadControl.START to "PAUSE"),
+    ),
+    GG(
+        id = "gg", displayName = "Game Gear", shortName = "GG",
+        extensions = setOf("gg"),
+        coreLib = GENESIS,
+        screenAspect = 160f / 144f,
+        thumbnailsRepo = "Sega_-_Game_Gear",
+        buttons = TWO_BUTTONS - PadControl.SELECT,
+        defaultSkin = "gear91",
+        faceLabels = mapOf(PadControl.B to "1", PadControl.A to "2"),
+    ),
+    PCE(
+        id = "pce", displayName = "PC Engine", shortName = "PCE",
+        extensions = setOf("pce", "sgx"),
+        coreLib = "libmednafen_pce_fast_libretro_android.so",
+        screenAspect = 4f / 3f,
+        thumbnailsRepo = "NEC_-_PC_Engine_-_TurboGrafx_16",
+        buttons = TWO_BUTTONS,
+        defaultSkin = "dream98",
+        faceLabels = mapOf(PadControl.A to "I", PadControl.B to "II", PadControl.START to "RUN"),
+    ),
+    NGP(
+        id = "ngp", displayName = "Neo Geo Pocket", shortName = "NGP",
+        extensions = setOf("ngp"),
+        coreLib = NGP_CORE,
+        screenAspect = 160f / 152f,
+        thumbnailsRepo = "SNK_-_Neo_Geo_Pocket",
+        buttons = TWO_BUTTONS - PadControl.SELECT,
+        defaultSkin = "pocket89",
+        faceLabels = mapOf(PadControl.START to "OPTION"),
+    ),
+    NGPC(
+        id = "ngpc", displayName = "Neo Geo Pocket Color", shortName = "NGPC",
+        extensions = setOf("ngc"),
+        coreLib = NGP_CORE,
+        screenAspect = 160f / 152f,
+        thumbnailsRepo = "SNK_-_Neo_Geo_Pocket_Color",
+        buttons = TWO_BUTTONS - PadControl.SELECT,
+        defaultSkin = "color98_baia",
+        faceLabels = mapOf(PadControl.START to "OPTION"),
+    ),
+    WS(
+        id = "ws", displayName = "WonderSwan", shortName = "WS",
+        extensions = setOf("ws"),
+        coreLib = WSWAN_CORE,
+        screenAspect = 224f / 144f,
+        thumbnailsRepo = "Bandai_-_WonderSwan",
+        buttons = TWO_BUTTONS - PadControl.SELECT,
+        defaultSkin = "lite_onix",
+    ),
+    WSC(
+        id = "wsc", displayName = "WonderSwan Color", shortName = "WSC",
+        extensions = setOf("wsc"),
+        coreLib = WSWAN_CORE,
+        screenAspect = 224f / 144f,
+        thumbnailsRepo = "Bandai_-_WonderSwan_Color",
+        buttons = TWO_BUTTONS - PadControl.SELECT,
+        defaultSkin = "lite_cobalt",
+    ),
+    LYNX(
+        id = "lynx", displayName = "Atari Lynx", shortName = "LYNX",
+        extensions = setOf("lnx"),
+        coreLib = "libhandy_libretro_android.so",
+        screenAspect = 160f / 102f,
+        thumbnailsRepo = "Atari_-_Lynx",
+        buttons = TWO_BUTTONS - PadControl.SELECT + setOf(PadControl.L, PadControl.R),
+        defaultSkin = "virtual95",
+        faceLabels = mapOf(PadControl.L to "OPT 1", PadControl.R to "OPT 2", PadControl.START to "PAUSE"),
+    ),
+    A2600(
+        id = "a2600", displayName = "Atari 2600", shortName = "2600",
+        extensions = setOf("a26"),
+        coreLib = "libstella_libretro_android.so",
+        screenAspect = 4f / 3f,
+        thumbnailsRepo = "Atari_-_2600",
+        buttons = setOf(PadControl.DPAD, PadControl.B, PadControl.SELECT, PadControl.START),
+        defaultSkin = "fusta77",
+        faceLabels = mapOf(PadControl.B to "FIRE", PadControl.START to "RESET"),
+    ),
+    A7800(
+        id = "a7800", displayName = "Atari 7800", shortName = "7800",
+        extensions = setOf("a78"),
+        coreLib = "libprosystem_libretro_android.so",
+        screenAspect = 4f / 3f,
+        thumbnailsRepo = "Atari_-_7800",
+        buttons = TWO_BUTTONS,
+        defaultSkin = "fusta77",
+        faceLabels = mapOf(PadControl.B to "1", PadControl.A to "2", PadControl.START to "PAUSE"),
+    ),
     ;
 
     /** Té diverses disposicions de pantalles (només la DS). */
@@ -144,3 +265,8 @@ private val FULL = setOf(
     PadControl.L, PadControl.R, PadControl.START, PadControl.SELECT,
 )
 private val TWO_BUTTONS = setOf(PadControl.DPAD, PadControl.A, PadControl.B, PadControl.START, PadControl.SELECT)
+/** Mega Drive: A B C en fila (A, B, C del nucli = Y, B, A de libretro) i START. */
+private val THREE_BUTTONS = setOf(PadControl.DPAD, PadControl.Y, PadControl.B, PadControl.A, PadControl.START)
+private const val GENESIS = "libgenesis_plus_gx_libretro_android.so"
+private const val NGP_CORE = "libmednafen_ngp_libretro_android.so"
+private const val WSWAN_CORE = "libmednafen_wswan_libretro_android.so"
