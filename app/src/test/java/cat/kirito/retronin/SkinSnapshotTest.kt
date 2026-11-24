@@ -71,6 +71,23 @@ class SkinSnapshotTest {
         }
     }
 
+    /** Totes les targetes de consola (il·lustracions). */
+    @Test
+    fun consoleCards() {
+        paparazzi.snapshot(name = "console_cards") {
+            androidx.compose.foundation.layout.Column(
+                Modifier.background(Color(0xFF0D0F14)).padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                cat.kirito.retronin.systems.GameSystem.entries.chunked(4).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { cat.kirito.retronin.ui.systems.ConsoleCard(it, 12) {} }
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     fun overview() {
         paparazzi.snapshot(name = "overview") {

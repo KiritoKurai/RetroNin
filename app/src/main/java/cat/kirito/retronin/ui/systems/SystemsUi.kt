@@ -102,14 +102,12 @@ fun ConsoleCard(system: GameSystem, count: Int, onClick: () -> Unit) {
             .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(24.dp))
             .clickable(onClick = onClick),
     ) {
-        // la consola, inclinada i sortint per la dreta
-        Box(Modifier.align(Alignment.TopEnd).offset(x = 18.dp, y = 14.dp).rotate(12f)) {
-            SkinMockup(Skins.byId(system.defaultSkin), Modifier.width(74.dp), system = system)
-        }
+        // il·lustració de la consola
+        ConsoleArt(system, Modifier.align(Alignment.TopCenter).padding(top = 10.dp).size(130.dp, 118.dp))
         // vel perquè el text sempre es llegeixi
         Box(
             Modifier.fillMaxSize().background(
-                Brush.verticalGradient(0.45f to Color.Transparent, 1f to c.bottom.copy(alpha = 0.92f))
+                Brush.verticalGradient(0.55f to Color.Transparent, 0.8f to c.bottom.copy(alpha = 0.92f))
             )
         )
         Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
@@ -165,9 +163,7 @@ fun SystemScreen(systemId: String, onOpenGame: (String) -> Unit, onBack: () -> U
                     .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(28.dp))
                     .background(Brush.verticalGradient(listOf(c.top, c.bottom))),
             ) {
-                Box(Modifier.align(Alignment.BottomEnd).offset(x = 10.dp, y = 40.dp).rotate(10f)) {
-                    SkinMockup(Skins.byId(system.defaultSkin), Modifier.width(120.dp), system = system)
-                }
+                ConsoleArt(system, Modifier.align(Alignment.CenterEnd).padding(end = 12.dp).size(170.dp, 170.dp))
                 Box(
                     Modifier
                         .padding(12.dp).size(48.dp)
