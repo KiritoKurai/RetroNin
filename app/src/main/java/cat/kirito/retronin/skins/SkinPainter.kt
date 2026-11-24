@@ -246,7 +246,8 @@ class SkinPainter private constructor(context: Context) {
         val path = { grow: Float ->
             Path().apply { addRoundRect(RectF(-grow, -grow, w + grow, h + grow), rad + grow, rad + grow, Path.Direction.CW) }
         }
-        solid(cv, skin, path, RectF(0f, 0f, w, h), skin.faceLight.toArgb(), skin.faceDark.toArgb(), w * 0.14f, pressed, d)
+        val tabSkin = if (skin.faceStyle == FaceStyle.CONCAVE) skin.copy(faceStyle = FaceStyle.CONVEX) else skin
+        solid(cv, tabSkin, path, RectF(0f, 0f, w, h), skin.faceLight.toArgb(), skin.faceDark.toArgb(), w * 0.14f, pressed, d)
         val lx = w / 2 + (if (left) w * 0.14f else -w * 0.14f)
         engravedText(cv, label, lx, h / 2, w * 0.82f, skin.label, light, d, skin.faceDark.toArgb())
     }
@@ -359,7 +360,7 @@ class SkinPainter private constructor(context: Context) {
         seat(cv, skin, path, a * 0.09f, d)
         val flat = skin.dpadStyle == DPadStyle.FLAT
         solid(
-            cv, if (flat) skin.copy(faceStyle = FaceStyle.RUBBER) else skin, path, box,
+            cv, skin.copy(faceStyle = if (flat) FaceStyle.RUBBER else FaceStyle.CONVEX), path, box,
             skin.faceLight.toArgb(), skin.faceDark.toArgb(), a * (if (flat) 0.08f else 0.12f), false, d,
         )
 

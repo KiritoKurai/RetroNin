@@ -171,7 +171,7 @@ private fun PadButton(
             val cv = c.nativeCanvas
             // L'opacitat s'aplica amb una capa més gran que el botó: així les ombres no es retallen
             val layer = if (alpha < 1f) cv.saveLayerAlpha(
-                -size.width, -size.height, size.width * 2, size.height * 2, (alpha * 255).toInt(),
+                -size.width * 3, -size.height, size.width * 4, size.height * 2, (alpha * 255).toInt(),
             ) else -1
             when (control) {
                 PadControl.A -> painter.drawFaceButton(cv, skin, size.width, density, 0, "A", pressed)
