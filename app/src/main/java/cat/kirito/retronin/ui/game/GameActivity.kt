@@ -248,6 +248,15 @@ class GameActivity : ComponentActivity() {
         }
         retroView = GLRetroView(this, data)
         emuOwner.registry.addObserver(retroView)
+        // Observador afegit DESPRÉS de la vista: en els esdeveniments de baixada s'avisa
+        // abans que ella. Així, just abans que el nucli es destrueixi, desem la partida i
+        // marquem que ja no es pot tocar (desar després del destroy feia petar l'app en girar).
+        emuOwner.registry.addObserver(LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_DESTROY && !released) {
+                if (!aborted) persistAll()
+                released = true
+            }
+        })
 
         // Sincronitza el cicle de vida de l'emulador amb el de l'activitat (excepte si el menú és obert)
         lifecycle.addObserver(LifecycleEventObserver { _, event ->
