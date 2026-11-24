@@ -48,6 +48,7 @@
 #include <atomic>
 namespace libretrodroid {
 extern std::atomic<bool> gSplitHybrid;
+extern float gSplitQuads[16];
 
 
 uintptr_t LibretroDroid::callback_get_current_framebuffer() {
@@ -244,12 +245,18 @@ void LibretroDroid::onTouchEvent(float xAxis, float yAxis) {
         auto [x, y] = video->getLayout().getRelativePosition(xAxis, yAxis);
         // RetroNin: en el mode "tàctil a dalt", el que es veu a dalt a la dreta és la
         // pantalla tàctil (que a la imatge del nucli és a baix a la dreta)
-        if (gSplitHybrid.load() && x >= 2.0f / 3.0f && x <= 1.0f) {
-            if (y >= 0.0f && y < 0.5f) {
-                y += 0.5f;
-            } else {
-                x = -10.0f; y = -10.0f;   // racó buit: fora de pantalla
+        if (gSplitHybrid.load()) {
+            // el toc es tradueix de la zona on es veu a la zona de la imatge original
+            bool inside = false;
+            for (int i = 1; i >= 0 && !inside; i--) {
+                const float* q = gSplitQuads + i * 8;
+                if (x >= q[0] && x <= q[1] && y >= q[2] && y <= q[3] && q[1] > q[0] && q[3] > q[2]) {
+                    x = q[4] + (x - q[0]) / (q[1] - q[0]) * (q[5] - q[4]);
+                    y = q[6] + (y - q[2]) / (q[3] - q[2]) * (q[7] - q[6]);
+                    inside = true;
+                }
             }
+            if (!inside) { x = -10.0f; y = -10.0f; }   // racó buit: fora de pantalla
         }
         input->onMotionEvent(0, Input::MOTION_SOURCE_POINTER, x, y);
     }

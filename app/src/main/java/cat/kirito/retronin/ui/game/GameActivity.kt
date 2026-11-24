@@ -245,7 +245,7 @@ class GameActivity : ComponentActivity() {
         val settings = settingsRepo.settings.value
 
         // Disposició híbrida: la pantalla tàctil es dibuixa a dalt a la dreta
-        com.swordfish.libretrodroid.LibretroDroid.setSplitHybrid(game.system == GameSystem.NDS && runningMode == "hybrid-top")
+        com.swordfish.libretrodroid.LibretroDroid.setSplitLayout(game.system.splitQuads(runningMode))
         com.swordfish.libretrodroid.LibretroDroid.setFillViewport(game.system.fillsScreen)
 
         val data = GLRetroViewData(this).apply {

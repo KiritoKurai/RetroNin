@@ -145,13 +145,7 @@ private fun FakeGameScreens(g: SkinGeometry, mode: String) {
     Canvas(Modifier.fillMaxSize()) {
         val s = g.screen
         if (mode == "single") { drawSunsetScene(s); return@Canvas }
-        if (mode == "large") {
-            // 3DS en horitzontal: pantalla de dalt gran i la tàctil petita a baix a la dreta
-            val bigW = s.width * 1600f / 1920f
-            drawSunsetScene(androidx.compose.ui.geometry.Rect(s.left, s.top, s.left + bigW, s.bottom))
-            drawMenuScreen(androidx.compose.ui.geometry.Rect(s.left + bigW, s.bottom - s.height / 4f, s.right, s.bottom))
-            return@Canvas
-        }
+
         // Rectangles de la pantalla de dalt i la de baix segons la disposició
         val (top, bottom, extra) = if (g.isBigSmall) Triple(g.bigScreen!!, g.smallScreen!!, null) else when (mode) {
             "left-right" -> Triple(

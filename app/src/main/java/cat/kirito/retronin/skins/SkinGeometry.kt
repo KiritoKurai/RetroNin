@@ -23,11 +23,14 @@ data class SkinGeometry(
     val system: GameSystem = GameSystem.NDS,
 ) {
     /** Disposicions amb pantalla principal gran i la tàctil petita al costat. */
-    val isBigSmall: Boolean get() = mode == "hybrid-top" || mode == "largescreen-top"
+    val isBigSmall: Boolean get() = mode == "hybrid-top" || mode == "largescreen-top" || mode == "large"
+
+    /** Part de l'amplada per a la pantalla gran (DS 2/3; 3DS 5/7). */
+    private val bigFraction: Float get() = if (mode == "large") cat.kirito.retronin.systems.BIG_3DS else 2f / 3f
 
     /** Pantalla principal (gran) dins de la imatge. */
     val bigScreen: Rect?
-        get() = if (!isBigSmall) null else Rect(screen.left, screen.top, screen.left + screen.width * 2f / 3f, screen.bottom)
+        get() = if (!isBigSmall) null else Rect(screen.left, screen.top, screen.left + screen.width * bigFraction, screen.bottom)
 
     /**
      * Pantalla tàctil petita. A "hybrid-top" (nucli actual) va a baix a la dreta;
@@ -36,7 +39,7 @@ data class SkinGeometry(
     val smallScreen: Rect?
         get() = when (mode) {
             // RetroNin redibuixa la tàctil a dalt a la dreta (LibretroDroid modificat)
-            "hybrid-top" -> Rect(screen.left + screen.width * 2f / 3f, screen.top, screen.right, screen.top + screen.height / 2f)
+            "hybrid-top", "large" -> Rect(screen.left + screen.width * bigFraction, screen.top, screen.right, screen.top + screen.height / 2f)
             "largescreen-top" -> Rect(screen.left + screen.width * 2f / 3f, screen.top + screen.height / 4f, screen.right, screen.top + screen.height * 3f / 4f)
             else -> null
         }
@@ -249,7 +252,7 @@ data class SkinGeometry(
         val tabY = h * 0.05f + tabW * 0.3f / 2
         val small = min(btn * 0.62f, side * 0.17f)
         val rowY = if (pills) h * 0.86f else h * 0.9f
-        if (mode == "hybrid-top") hybridLayout(pills, side, lx, rx, cy, tabW, tabY, small, rowY)?.let { return it }
+        if (mode == "hybrid-top" || mode == "large") hybridLayout(pills, side, lx, rx, cy, tabW, tabY, small, rowY)?.let { return it }
         return PadLayout(
             listOf(
                 item(PadControl.DPAD, lx, cy, min(side * 0.74f, h * 0.44f)),
@@ -312,7 +315,8 @@ data class SkinGeometry(
         if (!ok) return null                        // no hi cap bé: disposició normal
         val btn = d * btnRatio
         // RÀPID i START: entre la pestanya R i el botó X
-        val tabBottom = tabY + tabW * 0.3f / 2
+        // si hi ha una segona fila (L2/R2) sota L/R, RÀPID i START van per sota d'aquesta
+        val tabBottom = tabY + tabW * 0.3f / 2 + if (system.has(PadControl.L2)) tabW * 0.3f * 1.45f else 0f
         val xTop = cyB - d - btn / 2
         val upY = (tabBottom + xTop) / 2
         val dpad = min(side * 0.74f, h * 0.44f)
@@ -351,7 +355,7 @@ data class SkinGeometry(
                 if (h > maxH) { h = maxH; w = h * aspect }
                 val top = width * 0.02f + width * 0.022f
                 Rect((width - w) / 2, top, (width + w) / 2, top + h)
-            } else if (screenLayout == "hybrid-top" || screenLayout == "largescreen-top") {
+            } else if (screenLayout == "hybrid-top" || screenLayout == "largescreen-top" || screenLayout == "large") {
                 // Híbrida: laterals una mica més estrets que la resta (la pantalla tàctil
                 // és petita i el racó buit de la imatge es tapa amb la carcassa)
                 val side = min(max(width * 0.17f, 140 * density), width * 0.3f)

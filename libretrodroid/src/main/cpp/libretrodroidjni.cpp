@@ -626,3 +626,16 @@ extern "C" JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid
 ) {
     libretrodroid::gFillViewport.store(enabled);
 }
+
+// RetroNin: disposició de dues zones redibuixades (pantalla gran + tàctil) per a DS i 3DS
+namespace libretrodroid { extern float gSplitQuads[16]; }
+extern "C" JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_setSplitLayout(
+    JNIEnv* env, jclass obj, jfloatArray quads
+) {
+    if (quads == nullptr || env->GetArrayLength(quads) < 16) {
+        libretrodroid::gSplitHybrid.store(false);
+        return;
+    }
+    env->GetFloatArrayRegion(quads, 0, 16, libretrodroid::gSplitQuads);
+    libretrodroid::gSplitHybrid.store(true);
+}

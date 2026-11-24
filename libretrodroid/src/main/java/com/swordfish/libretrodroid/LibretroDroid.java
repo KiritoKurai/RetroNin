@@ -103,6 +103,9 @@ public class LibretroDroid {
 
     public static native void setFillViewport(boolean enabled);
 
+    /** null = sense zones; si no, 16 floats: {dS0,dS1,dT0,dT1, sS0,sS1,sT0,sT1} × 2. */
+    public static native void setSplitLayout(float[] quads);
+
     public static native void onSurfaceCreated();
     public static native void onSurfaceChanged(int width, int height);
 

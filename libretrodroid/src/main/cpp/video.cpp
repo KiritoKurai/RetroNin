@@ -145,6 +145,9 @@ void Video::updateProgram() {
 // a la dreta]. Amb aquest mode dibuixem la pantalla gran tal qual i la tàctil la pugem a dalt
 // a la dreta; el racó de baix queda buit (el tapa la carcassa de l'app).
 std::atomic<bool> gSplitHybrid { false };
+// Dues zones que es redibuixen per separat: {dS0,dS1,dT0,dT1, sS0,sS1,sT0,sT1} × 2
+// (zona 1: pantalla gran; zona 2: pantalla tàctil). Les fixa l'app segons la consola.
+float gSplitQuads[16] = {0};
 
 static void drawRemappedQuad(
     const std::array<float, 12>& pos, const std::array<float, 12>& tex,
@@ -247,13 +250,11 @@ void Video::renderFrame() {
         glUniform1f(shader.gScreenDensityHandle, getScreenDensity());
 
         if (isLastPass && gSplitHybrid.load()) {
-            const float k = 2.0f / 3.0f;
-            // pantalla gran: igual
-            drawRemappedQuad(vertices, coordinates, 0.0f, k, 0.0f, 1.0f, 0.0f, k, 0.0f, 1.0f,
-                             shader.gvPositionHandle, shader.gvCoordinateHandle);
-            // pantalla tàctil: de baix a la dreta → a dalt a la dreta
-            drawRemappedQuad(vertices, coordinates, k, 1.0f, 0.0f, 0.5f, k, 1.0f, 0.5f, 1.0f,
-                             shader.gvPositionHandle, shader.gvCoordinateHandle);
+            const float* q = gSplitQuads;
+            for (int i = 0; i < 2; i++, q += 8) {
+                drawRemappedQuad(vertices, coordinates, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7],
+                                 shader.gvPositionHandle, shader.gvCoordinateHandle);
+            }
         } else {
             glDrawArrays(GL_TRIANGLES, 0, 6);
         }

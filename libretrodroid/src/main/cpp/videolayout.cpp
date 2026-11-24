@@ -24,6 +24,7 @@ namespace libretrodroid {
 
 // RetroNin: omple tot el viewport (l'app ja el calcula amb la proporció exacta del nucli)
 std::atomic<bool> gFillViewport { false };
+extern std::atomic<bool> gSplitHybrid;
 
 VideoLayout::VideoLayout(bool bottomLeftOrigin, float rotation, Rect viewportRect, unsigned int viewportAlignment) :
     bottomLeftOrigin(bottomLeftOrigin),
@@ -61,8 +62,9 @@ void VideoLayout::updateForegroundVertices() {
     float scaleY = viewportRect.getHeight();
     // RetroNin: omple el forat de la skin només si la proporció del nucli hi coincideix
     // (si no, s'ajusta sense deformar: p. ex. si un nucli dona una mida inesperada)
+    // (amb les pantalles redibuixades per zones, la proporció l'ha calculat l'app: sempre omple)
     bool fill = gFillViewport.load() && screenAspect > 0 &&
-        std::fabs(contentAspect - screenAspect) / screenAspect < 0.06f;
+        (gSplitHybrid.load() || std::fabs(contentAspect - screenAspect) / screenAspect < 0.06f);
     if (fill) {
         // sense franges: la imatge encaixa exactament amb el forat de la skin
     } else if (contentAspect > screenAspect) {

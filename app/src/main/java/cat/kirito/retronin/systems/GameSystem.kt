@@ -320,14 +320,14 @@ enum class GameSystem(
         NDS -> MelonDs.aspectFor(screenLayout)
         // 3DS: dalt 400x240 i a sota 320x240 (vertical); en horitzontal, la de dalt gran
         // i la tàctil petita al costat (pantalla gran 4 vegades: (400·4 + 320) / (240·4) = 2)
-        N3DS -> if (screenLayout == "large") 2f else 400f / 480f
+        N3DS -> if (screenLayout == "large") 7f / 3f else 400f / 480f
         else -> screenAspect
     }
 
     fun variables(screenLayout: String): Map<String, String> = when (this) {
         NDS -> MelonDs.defaultVariables(screenLayout)
         N3DS -> coreVariables + ("citra_layout_option" to
-            if (screenLayout == "large") "Large Screen, Small Screen" else "Default Top-Bottom Screen")
+            if (screenLayout == "large") "Side by Side" else "Default Top-Bottom Screen")
         else -> coreVariables
     }
 
@@ -335,6 +335,25 @@ enum class GameSystem(
     fun fixedLayout(portrait: Boolean): String = when (this) {
         N3DS -> if (portrait) "top-bottom" else "large"
         else -> "single"
+    }
+
+    /**
+     * Pantalla gran + tàctil redibuixades per separat (null = la imatge tal qual).
+     * Cada zona: on es dibuixa (x0,x1,y0,y1) i d'on es treu de la imatge del nucli.
+     *  - DS híbrida: la tàctil (a baix a la dreta) puja a dalt a la dreta.
+     *  - 3DS horitzontal: el nucli les dona una al costat de l'altra (400+320) i les
+     *    posem amb la de dalt gran i la tàctil a mitja alçada, a dalt a la dreta.
+     */
+    fun splitQuads(screenLayout: String): FloatArray? = when {
+        this == NDS && screenLayout == "hybrid-top" -> {
+            val k = 2f / 3f
+            floatArrayOf(0f, k, 0f, 1f, 0f, k, 0f, 1f, k, 1f, 0f, 0.5f, k, 1f, 0.5f, 1f)
+        }
+        this == N3DS && screenLayout == "large" -> {
+            val k = BIG_3DS; val s = 400f / 720f
+            floatArrayOf(0f, k, 0f, 1f, 0f, s, 0f, 1f, k, 1f, 0f, 0.5f, s, 1f, 0f, 1f)
+        }
+        else -> null
     }
 
     /** La imatge s'estira exactament al forat de la skin (l'arcade té jocs verticals: no). */
@@ -366,6 +385,8 @@ private val FULL = setOf(
 private val TWO_BUTTONS = setOf(PadControl.DPAD, PadControl.A, PadControl.B, PadControl.START, PadControl.SELECT)
 /** Mega Drive: A B C en fila (A, B, C del nucli = Y, B, A de libretro) i START. */
 private val THREE_BUTTONS = setOf(PadControl.DPAD, PadControl.Y, PadControl.B, PadControl.A, PadControl.START)
+/** 3DS horitzontal: part de l'amplada per a la pantalla de dalt (5/3 : 2/3 de l'alçada). */
+const val BIG_3DS = 5f / 7f
 private const val GENESIS = "libgenesis_plus_gx_libretro_android.so"
 private const val NGP_CORE = "libmednafen_ngp_libretro_android.so"
 private const val WSWAN_CORE = "libmednafen_wswan_libretro_android.so"
