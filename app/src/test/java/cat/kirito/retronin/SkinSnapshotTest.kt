@@ -39,21 +39,6 @@ class SkinSnapshotTest {
         }
     }
 
-    /** Zoom dels controls a mida real per revisar ombres i relleu. */
-    @Test
-    fun zoom() {
-        listOf("blanca", "negra", "pocket89", "vuitbits", "setzebits", "robi").forEach { id ->
-            paparazzi.snapshot(name = "zoom_$id") {
-                Box(Modifier.width(411.dp).height(330.dp).clipToBounds()) {
-                    SkinMockup(
-                        Skins.byId(id),
-                        Modifier.width(411.dp).wrapContentHeight(Alignment.Bottom, unbounded = true).align(Alignment.BottomCenter),
-                    )
-                }
-            }
-        }
-    }
-
     @Test
     fun landscape() {
         listOf("blanca", "negra", "robi").forEach { id ->
@@ -74,4 +59,30 @@ class SkinSnapshotTest {
             }
         }
     }
+}
+
+/** Zoom dels controls a mida real (sense reduir la imatge) per revisar ombres i relleu. */
+class SkinZoomTest {
+    @get:Rule
+    val zoomShots = Paparazzi(
+        deviceConfig = DeviceConfig.PIXEL_6.copy(screenHeight = 870, screenWidth = 1080, xdpi = 420, ydpi = 420),
+        theme = "android:Theme.Material.NoActionBar",
+        maxPercentDifference = 100.0,
+    )
+
+    /** Zoom dels controls a mida real per revisar ombres i relleu. */
+    @Test
+    fun zoom() {
+        listOf("blanca", "negra", "pocket89", "vuitbits", "setzebits", "robi").forEach { id ->
+            zoomShots.snapshot(name = "zoom_$id") {
+                Box(Modifier.width(411.dp).height(330.dp).clipToBounds()) {
+                    SkinMockup(
+                        Skins.byId(id),
+                        Modifier.width(411.dp).wrapContentHeight(Alignment.Bottom, unbounded = true).align(Alignment.BottomCenter),
+                    )
+                }
+            }
+        }
+    }
+
 }
