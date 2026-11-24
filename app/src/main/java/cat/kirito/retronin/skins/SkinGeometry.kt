@@ -102,8 +102,8 @@ data class SkinGeometry(
                 val d = (a.x * width - cx)
                 val scale = a.scale * 1.22f
                 items.remove(x); items.remove(y)
-                items[items.indexOf(a)] = a.copy(x = (cx + d * 0.66f) / width, y = (cy - d * 0.34f) / height, scale = scale)
-                items[items.indexOf(b)] = b.copy(x = (cx - d * 0.66f) / width, y = (cy + d * 0.34f) / height, scale = scale)
+                items[items.indexOf(a)] = a.copy(x = (cx + d * 0.8f) / width, y = (cy - d * 0.4f) / height, scale = scale)
+                items[items.indexOf(b)] = b.copy(x = (cx - d * 0.8f) / width, y = (cy + d * 0.4f) / height, scale = scale)
             }
         }
         if (!system.has(PadControl.L)) items.removeAll { it.control == PadControl.L || it.control == PadControl.R }
