@@ -152,7 +152,6 @@ fun SettingsScreen() {
                     FilterChip(s.filter == id, { repo.update { it.copy(filter = id) } }, { Text(label) })
                 }
             }
-            ScreensRow("Pantalles de la DS en vertical", s.portraitScreens, portrait = true) { v -> repo.update { it.copy(portraitScreens = v) } }
             ScreensRow("Pantalles de la DS en horitzontal", s.landscapeScreens, portrait = false) { v -> repo.update { it.copy(landscapeScreens = v) } }
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))

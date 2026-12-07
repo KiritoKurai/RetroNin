@@ -14,6 +14,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -165,8 +168,10 @@ class GameActivity : ComponentActivity() {
                     val wPx = with(d) { maxWidth.toPx() }
                     val hPx = with(d) { maxHeight.toPx() }
                     val mode = runningMode
-                    val g = remember(wPx, hPx, mode) {
-                        SkinGeometry.compute(wPx, hPx, d.density, screenLayout = mode, system = game.system)
+                    // mode comandament: sense botons (excepte mentre s'editen els controls)
+                    val bare = s.controllerMode && !editing
+                    val g = remember(wPx, hPx, mode, bare) {
+                        SkinGeometry.compute(wPx, hPx, d.density, screenLayout = mode, system = game.system, bare = bare)
                     }
                     LaunchedEffect(g, skinId) {
                         geometry = g
@@ -176,11 +181,15 @@ class GameActivity : ComponentActivity() {
                     }
 
                     if (emulatorStarted) AndroidView(factory = { retroView }, modifier = Modifier.fillMaxSize())
-                    ConsoleBody(skin, g, layout)
+                    ConsoleBody(skin, g, if (bare) null else layout)
                     if (!emulatorStarted) PreparingOverlay(g, prepareProgress)
+                    if (bare) {
+                        // tocar el marc (fora de les pantalles) obre el menú
+                        FrameMenuTargets(g) { openMenu() }
+                    }
 
                     val currentLayout = layout ?: return@BoxWithConstraints
-                    GamePadOverlay(
+                    if (!bare) GamePadOverlay(
                         layout = currentLayout,
                         skin = skin,
                         opacity = s.padOpacity,
@@ -225,6 +234,7 @@ class GameActivity : ComponentActivity() {
                                 settingsRepo.update { it.copy(filter = f) }
                                 if (emulatorUsable) retroView.shader = shaderFor(f)
                             },
+                            onControllerMode = { on -> settingsRepo.update { it.copy(controllerMode = on) } },
                             onScreens = { value ->
                                 settingsRepo.update {
                                     if (portrait) it.copy(portraitScreens = value) else it.copy(landscapeScreens = value)
@@ -626,6 +636,32 @@ class GameActivity : ComponentActivity() {
             "lcd" -> ShaderConfig.LCD
             "upscale" -> ShaderConfig.CUT2()
             else -> ShaderConfig.Sharp
+        }
+    }
+}
+
+/** En mode comandament, les quatre franges del marc (fora de les pantalles) obren el menú. */
+@androidx.compose.runtime.Composable
+private fun FrameMenuTargets(g: SkinGeometry, onMenu: () -> Unit) {
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    val sc = g.screen
+    val zones = listOf(
+        androidx.compose.ui.geometry.Rect(0f, 0f, g.width, sc.top),
+        androidx.compose.ui.geometry.Rect(0f, sc.bottom, g.width, g.height),
+        androidx.compose.ui.geometry.Rect(0f, sc.top, sc.left, sc.bottom),
+        androidx.compose.ui.geometry.Rect(sc.right, sc.top, g.width, sc.bottom),
+    ) + listOfNotNull(g.deadZone)
+    zones.filter { it.width > 1f && it.height > 1f }.forEach { r ->
+        with(d) {
+            androidx.compose.foundation.layout.Box(
+                androidx.compose.ui.Modifier
+                    .offset(r.left.toDp(), r.top.toDp())
+                    .size(r.width.toDp(), r.height.toDp())
+                    .clickable(
+                        interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        indication = null, onClick = onMenu,
+                    ),
+            )
         }
     }
 }

@@ -21,6 +21,8 @@ data class SkinGeometry(
     val density: Float,
     val mode: String = "top-bottom",
     val system: GameSystem = GameSystem.NDS,
+    /** Mode comandament: només el marc, sense botons ni decoracions. */
+    val bare: Boolean = false,
 ) {
     /** Disposicions amb pantalla principal gran i la tàctil petita al costat. */
     val isBigSmall: Boolean get() = mode == "hybrid-top" || mode == "largescreen-top" || mode == "large"
@@ -342,9 +344,21 @@ data class SkinGeometry(
         fun compute(
             width: Float, height: Float, density: Float, screenLayout: String = "top-bottom",
             system: GameSystem = GameSystem.NDS,
+            bare: Boolean = false,
         ): SkinGeometry {
             val portrait = height >= width
             val aspect = system.aspectFor(screenLayout)
+            if (bare) {
+                // Mode comandament: les pantalles tan grans com es pugui, amb un marc fi al voltant
+                val pad = min(width, height) * 0.03f
+                val margin = pad + min(width, height) * 0.015f
+                var w = width - 2 * margin
+                var h = w / aspect
+                val maxH = height - 2 * margin
+                if (h > maxH) { h = maxH; w = h * aspect }
+                val screen = Rect((width - w) / 2, (height - h) / 2, (width + w) / 2, (height + h) / 2)
+                return SkinGeometry(width, height, screen, portrait, density, screenLayout, system, bare = true)
+            }
 
             val screen = if (portrait) {
                 // Tan ample com es pugui; deixem un terç llarg per als controls

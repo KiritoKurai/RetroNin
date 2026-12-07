@@ -78,6 +78,7 @@ fun PauseMenu(
     onOpacity: (Float) -> Unit,
     onFilter: (String) -> Unit,
     onScreens: (String) -> Unit,
+    onControllerMode: (Boolean) -> Unit,
     onQuit: () -> Unit,
 ) {
     var tab by remember { mutableIntStateOf(0) }
@@ -120,7 +121,7 @@ fun PauseMenu(
                             MenuAction(Icons.AutoMirrored.Filled.ExitToApp, "Desar i sortir", onQuit)
                         }
                         1 -> SlotsSection(saves, onSaveState, onLoadState)
-                        2 -> AppearanceSection(settings, skinId, portrait, onSkin, onOpacity, onFilter, onScreens, game.system)
+                        2 -> AppearanceSection(settings, skinId, portrait, onSkin, onOpacity, onFilter, onScreens, game.system, onControllerMode)
                     }
                 }
             }
@@ -177,7 +178,20 @@ private fun AppearanceSection(
     onFilter: (String) -> Unit,
     onScreens: (String) -> Unit,
     system: cat.kirito.retronin.systems.GameSystem,
+    onControllerMode: (Boolean) -> Unit,
 ) {
+    // Mode comandament: amaga els botons i fa les pantalles tan grans com es pugui
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f)) {
+            Text("Mode comandament", style = MaterialTheme.typography.labelLarge)
+            Text(
+                "Sense botons a la pantalla i pantalles més grans. Menú: botó enrere o el botó central del comandament.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = settings.controllerMode, onCheckedChange = onControllerMode)
+    }
+    Spacer(Modifier.height(16.dp))
     Text("Skin per a aquest joc", style = MaterialTheme.typography.labelLarge)
     Spacer(Modifier.height(8.dp))
     SkinRow(selectedId = skinId, onSelect = onSkin, system = system)
@@ -193,7 +207,7 @@ private fun AppearanceSection(
         }
     }
 
-    if (!system.hasScreenLayouts) return
+    if (!system.hasScreenLayouts || screenOptions(portrait).size < 2) return
     Spacer(Modifier.height(12.dp))
     Text(
         "Pantalles (${if (portrait) "vertical" else "horitzontal"})",
@@ -210,7 +224,7 @@ private fun AppearanceSection(
 
 /** Disposicions de pantalla disponibles per a cada orientació. */
 fun screenOptions(portrait: Boolean): List<Pair<String, String>> =
-    if (portrait) listOf("top-bottom" to "Una sobre l'altra", "left-right" to "Costat a costat")
+    if (portrait) listOf("top-bottom" to "Una sobre l'altra")
     else listOf("hybrid-top" to "Principal gran", "left-right" to "Costat a costat", "top-bottom" to "Una sobre l'altra")
 
 /** Fila horitzontal de skins amb una miniatura real de cada una. */

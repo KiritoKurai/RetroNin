@@ -20,6 +20,8 @@ data class AppSettings(
     val accent: String = "neo",  // color principal de la interfície
     val coverSize: String = "m",   // s | m | l
     val showTitles: Boolean = true,
+    /** Mode comandament: sense botons a la pantalla i pantalles tan grans com es pugui. */
+    val controllerMode: Boolean = false,
 )
 
 class SettingsRepository private constructor(context: Context) {
@@ -55,7 +57,8 @@ class SettingsRepository private constructor(context: Context) {
         skinId = prefs.getString("skinId", "lite_polar")!!,
         padOpacity = prefs.getFloat("padOpacity", 0.85f),
         haptics = prefs.getBoolean("haptics", true),
-        portraitScreens = prefs.getString("portraitScreens", "top-bottom")!!,
+        // "costat a costat" en vertical ja no existeix (no tenia sentit)
+        portraitScreens = prefs.getString("portraitScreens", "top-bottom")!!.let { if (it == "left-right") "top-bottom" else it },
         landscapeScreens = prefs.getString("landscapeScreens", "hybrid-top")!!,
         autoSaveOnExit = prefs.getBoolean("autoSaveOnExit", true),
         fastForwardSpeed = prefs.getInt("fastForwardSpeed", 2),
@@ -63,6 +66,7 @@ class SettingsRepository private constructor(context: Context) {
         accent = prefs.getString("accent", "neo")!!,
         coverSize = prefs.getString("coverSize", "m")!!,
         showTitles = prefs.getBoolean("showTitles", true),
+        controllerMode = prefs.getBoolean("controllerMode", false),
     )
 
     fun update(block: (AppSettings) -> AppSettings) {
@@ -80,6 +84,7 @@ class SettingsRepository private constructor(context: Context) {
             .putString("accent", s.accent)
             .putString("coverSize", s.coverSize)
             .putBoolean("showTitles", s.showTitles)
+            .putBoolean("controllerMode", s.controllerMode)
             .apply()
         _settings.value = s
     }

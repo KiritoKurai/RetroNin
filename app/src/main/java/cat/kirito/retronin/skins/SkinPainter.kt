@@ -93,7 +93,7 @@ class SkinPainter private constructor(context: Context) {
         cv.restore()
 
         // Ratlles fines damunt la pantalla (portàtil clàssica)
-        if (skin.housingStripes.isNotEmpty() && g.portrait && s.top - g.pad * 1.1f - 8 * d > g.width * 0.02f) {
+        if (!g.bare && skin.housingStripes.isNotEmpty() && g.portrait && s.top - g.pad * 1.1f - 8 * d > g.width * 0.02f) {
             val y0 = s.top - g.pad * 1.1f
             val x0 = s.left; val x1 = s.left + s.width * 0.62f
             skin.housingStripes.forEachIndexed { i, c ->
@@ -104,17 +104,17 @@ class SkinPainter private constructor(context: Context) {
         }
 
         // Placa fosca darrere dels controls (comandament de 8 bits)
-        if (skin.panel != null) drawPanel(cv, skin, g)
+        if (!g.bare && skin.panel != null) drawPanel(cv, skin, g)
 
         // Racó de carcassa al costat de la pantalla tàctil: reixeta d'altaveu integrada
         // (a "hybrid-top" aquest racó és per als botons X/Y/A/B)
-        if (g.mode != "hybrid-top" && g.mode != "large") g.deadZone?.let { drawCornerGrill(cv, skin, g, it) }
+        if (!g.bare && g.mode != "hybrid-top" && g.mode != "large") g.deadZone?.let { drawCornerGrill(cv, skin, g, it) }
 
         // 3) Canal de SELECT / START
-        if (layout != null && skin.pillStyle == PillStyle.GROOVE) drawGroove(cv, skin, g, layout)
+        if (!g.bare && layout != null && skin.pillStyle == PillStyle.GROOVE) drawGroove(cv, skin, g, layout)
 
         // Reixeta d'altaveu
-        if (skin.speakerSlots) drawSpeaker(cv, skin, g)
+        if (!g.bare && skin.speakerSlots) drawSpeaker(cv, skin, g)
 
         // 4) Cantell de la consola
         val corner = (if (g.portrait) w else h) * 0.11f
