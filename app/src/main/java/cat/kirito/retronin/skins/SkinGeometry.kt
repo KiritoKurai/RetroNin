@@ -23,12 +23,15 @@ data class SkinGeometry(
     val system: GameSystem = GameSystem.NDS,
     /** Mode comandament: només el marc, sense botons ni decoracions. */
     val bare: Boolean = false,
+    /** Alçada de la pantalla tàctil respecte de la gran (0.5 = meitat). */
+    val smallScale: Float = 0.5f,
 ) {
     /** Disposicions amb pantalla principal gran i la tàctil petita al costat. */
     val isBigSmall: Boolean get() = mode == "hybrid-top" || mode == "largescreen-top" || mode == "large"
 
     /** Part de l'amplada per a la pantalla gran (DS 2/3; 3DS 5/7). */
-    private val bigFraction: Float get() = if (mode == "large") cat.kirito.retronin.systems.BIG_3DS else 2f / 3f
+    private val bigFraction: Float get() = splitAspects(system, mode)?.let { (big, small) -> big / (big + small * smallScale) }
+        ?: 2f / 3f
 
     /** Pantalla principal (gran) dins de la imatge. */
     val bigScreen: Rect?
@@ -41,7 +44,7 @@ data class SkinGeometry(
     val smallScreen: Rect?
         get() = when (mode) {
             // RetroNin redibuixa la tàctil a dalt a la dreta (LibretroDroid modificat)
-            "hybrid-top", "large" -> Rect(screen.left + screen.width * bigFraction, screen.top, screen.right, screen.top + screen.height / 2f)
+            "hybrid-top", "large" -> Rect(screen.left + screen.width * bigFraction, screen.top, screen.right, screen.top + screen.height * smallScale)
             "largescreen-top" -> Rect(screen.left + screen.width * 2f / 3f, screen.top + screen.height / 4f, screen.right, screen.top + screen.height * 3f / 4f)
             else -> null
         }
@@ -52,6 +55,28 @@ data class SkinGeometry(
             if (it.top > screen.top + 1f) Rect(it.left, screen.top, screen.right, it.top)
             else Rect(it.left, it.bottom, screen.right, screen.bottom)
         }
+
+    /**
+     * Zones que el motor redibuixa (pantalla gran + tàctil): on es dibuixa cadascuna i
+     * d'on surt de la imatge del nucli. La tàctil s'amplia segons [smallScale].
+     */
+    fun splitQuads(): FloatArray? {
+        if (!isBigSmall || mode == "largescreen-top") return null
+        val k = bigFraction; val f = smallScale
+        return when {
+            system == GameSystem.NDS && mode == "hybrid-top" -> {
+                // melonDS dona: gran a l'esquerra (2/3) i la tàctil a baix a la dreta
+                val s = 2f / 3f
+                floatArrayOf(0f, k, 0f, 1f, 0f, s, 0f, 1f, k, 1f, 0f, f, s, 1f, 0.5f, 1f)
+            }
+            system == GameSystem.N3DS && mode == "large" -> {
+                // Citra dona les dues una al costat de l'altra (400 + 320)
+                val s = 400f / 720f
+                floatArrayOf(0f, k, 0f, 1f, 0f, s, 0f, 1f, k, 1f, 0f, f, s, 1f, 0f, 1f)
+            }
+            else -> null
+        }
+    }
 
     /** Marge del marc negre al voltant de les pantalles. */
     val pad: Float get() = if (portrait) width * 0.022f else height * 0.03f
@@ -340,6 +365,13 @@ data class SkinGeometry(
     }
 
     companion object {
+        /** Proporcions (amplada/alçada) de la pantalla gran i de la tàctil, si n'hi ha dues. */
+        fun splitAspects(system: GameSystem, mode: String): Pair<Float, Float>? = when {
+            system == GameSystem.NDS && mode == "hybrid-top" -> 4f / 3f to 4f / 3f
+            system == GameSystem.N3DS && mode == "large" -> 5f / 3f to 4f / 3f
+            else -> null
+        }
+
         /** @param screenLayout disposició del nucli: "top-bottom", "left-right" o "hybrid-top". */
         fun compute(
             width: Float, height: Float, density: Float, screenLayout: String = "top-bottom",
@@ -347,17 +379,25 @@ data class SkinGeometry(
             bare: Boolean = false,
         ): SkinGeometry {
             val portrait = height >= width
-            val aspect = system.aspectFor(screenLayout)
+            var aspect = system.aspectFor(screenLayout)
+            val split = if (portrait) null else splitAspects(system, screenLayout)
             if (bare) {
                 // Mode comandament: les pantalles tan grans com es pugui, amb un marc fi al voltant
-                val pad = min(width, height) * 0.03f
-                val margin = pad + min(width, height) * 0.015f
+                val pad = if (portrait) width * 0.022f else height * 0.03f
+                val margin = pad + min(width, height) * 0.004f
+                var smallScale = 0.5f
+                if (split != null) {
+                    // la tàctil creix fins a aprofitar tota l'amplada que sobra
+                    val avail = (width - 2 * margin) / (height - 2 * margin)
+                    smallScale = ((avail - split.first) / split.second).coerceIn(0.5f, 0.8f)
+                    aspect = split.first + split.second * smallScale
+                }
                 var w = width - 2 * margin
                 var h = w / aspect
                 val maxH = height - 2 * margin
                 if (h > maxH) { h = maxH; w = h * aspect }
                 val screen = Rect((width - w) / 2, (height - h) / 2, (width + w) / 2, (height + h) / 2)
-                return SkinGeometry(width, height, screen, portrait, density, screenLayout, system, bare = true)
+                return SkinGeometry(width, height, screen, portrait, density, screenLayout, system, bare = true, smallScale = smallScale)
             }
 
             val screen = if (portrait) {

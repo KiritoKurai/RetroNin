@@ -175,6 +175,9 @@ class GameActivity : ComponentActivity() {
                     }
                     LaunchedEffect(g, skinId) {
                         geometry = g
+                        // zones de les pantalles (la tàctil pot canviar de mida en mode comandament)
+                        if (game.system.splitQuads(runningMode) != null)
+                            com.swordfish.libretrodroid.LibretroDroid.setSplitLayout(g.splitQuads())
                         if (!editing) layout = loadLayout()
                         viewportPending = true
                         applyViewportIfPossible()
@@ -255,7 +258,9 @@ class GameActivity : ComponentActivity() {
         val settings = settingsRepo.settings.value
 
         // Disposició híbrida: la pantalla tàctil es dibuixa a dalt a la dreta
-        com.swordfish.libretrodroid.LibretroDroid.setSplitLayout(game.system.splitQuads(runningMode))
+        com.swordfish.libretrodroid.LibretroDroid.setSplitLayout(
+            geometry?.takeIf { it.mode == runningMode }?.splitQuads() ?: game.system.splitQuads(runningMode)
+        )
         com.swordfish.libretrodroid.LibretroDroid.setFillViewport(game.system.fillsScreen)
 
         val data = GLRetroViewData(this).apply {
