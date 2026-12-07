@@ -98,6 +98,8 @@ class SettingsRepository private constructor(context: Context) {
     /** Distribucions de controls desades (JSON), una per orientació. */
     fun loadPadLayout(key: String): String? = prefs.getString("pad_$key", null)
     fun savePadLayout(key: String, json: String?) {
+        // les previsualitzacions de skins desades com a imatge mostren la distribució antiga
+        cat.kirito.retronin.ui.game.SkinPreviewCache.clear()
         prefs.edit().apply { if (json == null) remove("pad_$key") else putString("pad_$key", json) }.apply()
     }
 

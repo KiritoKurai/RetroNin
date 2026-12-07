@@ -192,7 +192,7 @@ fun GameDetailScreen(gameId: String, onBack: () -> Unit) {
                 }
             }
 
-            items(skins, key = { it.id }) { skin ->
+            items(skins, key = { it.id }, contentType = { "skin" }) { skin ->
                 SkinCard(skin, selected = skin.id == selectedSkin, system = game.system) {
                     settingsRepo.setGameSkin(game.id, skin.id)
                 }
@@ -322,6 +322,9 @@ private fun SkinCard(
         // El mòbil en vertical, dret al darrere, i l'horitzontal estirat sobre la taula
         // (perspectiva isomètrica: girat i aixafat), tapant només la part de baix del vertical
         Box(Modifier.fillMaxWidth().aspectRatio(0.9f)) {
+          // es dibuixa un sol cop i es guarda com a imatge (llista fluida)
+          cat.kirito.retronin.ui.game.CachedPreview("card_${skin.id}_${system.id}", Modifier.fillMaxSize()) {
+          Box(Modifier.fillMaxSize()) {
             // vertical: lleugerament girat perquè es vegi el lateral
             SkinMockup(
                 skin,
@@ -343,6 +346,8 @@ private fun SkinCard(
                     )
                 }
             }
+          }
+          }
             if (selected) {
                 Box(
                     Modifier.align(Alignment.TopStart).size(28.dp).clip(CircleShape)

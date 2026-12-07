@@ -1,5 +1,11 @@
 package cat.kirito.retronin.ui.game
 
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.os.Build
 import android.view.WindowManager
 import androidx.compose.foundation.Canvas
@@ -233,6 +239,62 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMenuScreen(r: a
             drawCircle(Color.White.copy(alpha = 0.85f), ch * 0.16f, Offset(cx + cw * 0.25f, cy + ch * 0.5f))
             drawRoundRect(Color.White.copy(alpha = 0.6f), Offset(cx + cw * 0.45f, cy + ch * 0.4f), Size(cw * 0.4f, ch * 0.08f), CornerRadius(ch))
             drawRoundRect(Color.White.copy(alpha = 0.3f), Offset(cx + cw * 0.45f, cy + ch * 0.54f), Size(cw * 0.28f, ch * 0.07f), CornerRadius(ch))
+        }
+    }
+}
+
+/**
+ * Memòria de previsualitzacions de skins ja dibuixades: dibuixar un mòbil sencer (cos,
+ * botons, ombres, gruix) és car, i en una llista que es mou es tornaria a fer a cada
+ * fotograma. Es guarda com a imatge i, després, només es pinta la imatge.
+ */
+object SkinPreviewCache {
+    private val maxBytes = (Runtime.getRuntime().maxMemory() / 8).toInt()
+    private val cache = object : android.util.LruCache<String, androidx.compose.ui.graphics.ImageBitmap>(maxBytes) {
+        override fun sizeOf(key: String, value: androidx.compose.ui.graphics.ImageBitmap) = value.width * value.height * 4
+    }
+    fun get(key: String) = cache.get(key)
+    fun put(key: String, bitmap: androidx.compose.ui.graphics.ImageBitmap) { cache.put(key, bitmap) }
+    /** Quan canvia la distribució dels botons, les imatges desades ja no serveixen. */
+    fun clear() = cache.evictAll()
+}
+
+/**
+ * Dibuixa [content] el primer cop, en fa una imatge i a partir d'aleshores mostra la
+ * imatge (llistes de skins fluides). [key] ha d'identificar el que es dibuixa.
+ */
+@Composable
+fun CachedPreview(key: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    BoxWithConstraints(modifier) {
+        val fullKey = "$key@${constraints.maxWidth}x${constraints.maxHeight}"
+        var bitmap by remember(fullKey) { mutableStateOf(SkinPreviewCache.get(fullKey)) }
+        val shown = bitmap
+        if (shown != null) {
+            androidx.compose.foundation.Image(
+                shown, null, Modifier.fillMaxSize(),
+                contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+            )
+        } else {
+            val layer = androidx.compose.ui.graphics.rememberGraphicsLayer()
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            var capturing by remember(fullKey) { mutableStateOf(false) }
+            androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxSize().drawWithContent {
+                    layer.record { this@drawWithContent.drawContent() }
+                    drawLayer(layer)
+                    if (!capturing) {
+                        capturing = true
+                        scope.launch {
+                            // un fotograma després, quan ja s'ha dibuixat tot
+                            kotlinx.coroutines.delay(16)
+                            runCatching { layer.toImageBitmap() }.getOrNull()?.let {
+                                SkinPreviewCache.put(fullKey, it)
+                                bitmap = it
+                            }
+                        }
+                    }
+                },
+            ) { content() }
         }
     }
 }

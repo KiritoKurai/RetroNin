@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -233,7 +234,9 @@ fun SkinRow(
                     .clickable { onSelect(skin.id) }
                     .padding(6.dp),
             ) {
-                SkinMockup(skin, Modifier.width(64.dp), system = system)
+                CachedPreview("row_${skin.id}_${system.id}", Modifier.width(64.dp).aspectRatio(0.46f)) {
+                    SkinMockup(skin, Modifier.fillMaxWidth(), system = system)
+                }
                 Spacer(Modifier.height(4.dp))
                 Text(skin.name, style = MaterialTheme.typography.labelSmall)
             }
